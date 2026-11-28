@@ -1,6 +1,6 @@
 # Project Status — jira-clone
 
-**Current phase:** Phase 3 — Planning Complete
+**Current phase:** Phase 4 — Implementation (in progress)
 **Feature slug:** `daily-planner`
 **Started:** 2026-11-28
 
@@ -17,16 +17,16 @@ A Jira-style project tracker the user can use as their daily project planner.
 - [ ] Phase 6: Delivery
 
 ## Tasks (daily-planner)
-- [ ] T1 Workspace scaffold
-- [ ] T2 shared schemas
-- [ ] T3 db schema, migrations, FTS, backup
-- [ ] T4 server core
-- [ ] T5 projects + statuses
-- [ ] T6 activity + labels
-- [ ] T7 issues CRUD + rules
-- [ ] T8 issue move + list criteria
-- [ ] T9 sprints
-- [ ] T10 comments, search, filters, today
+- [x] T1 Workspace scaffold
+- [x] T2 shared schemas
+- [x] T3 db schema, migrations, FTS, backup
+- [x] T4 server core
+- [x] T5 projects + statuses
+- [x] T6 activity + labels
+- [x] T7 issues CRUD + rules
+- [x] T8 issue move + list criteria
+- [x] T9 sprints
+- [x] T10 comments, search, filters, today
 - [ ] T11 web scaffold + shell
 - [ ] T12 issue panel + create modal
 - [ ] T13 Today view

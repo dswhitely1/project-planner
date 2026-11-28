@@ -51,6 +51,7 @@ export function requireAll(db: DbOrTx, ids: number[]): Label[] {
   if (ids.length === 0) return [];
   const rows = db.select().from(labels).where(inArray(labels.id, ids)).all();
   const unique = new Set(ids);
-  if (rows.length !== unique.size) throw badRequest('unknown_label', 'One or more labels do not exist');
+  if (rows.length !== unique.size)
+    throw badRequest('unknown_label', 'One or more labels do not exist');
   return rows;
 }

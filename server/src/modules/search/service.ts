@@ -50,7 +50,10 @@ export function criteriaWhere(c: IssueCriteria): SQL | undefined {
   if (c.sprint === 'backlog') conds.push(isNull(issues.sprintId));
   else if (c.sprint === 'active') {
     conds.push(
-      inArray(issues.sprintId, sql`(select ${sprints.id} from ${sprints} where ${sprints.state} = 'active')`),
+      inArray(
+        issues.sprintId,
+        sql`(select ${sprints.id} from ${sprints} where ${sprints.state} = 'active')`,
+      ),
     );
   } else if (typeof c.sprint === 'number') conds.push(eq(issues.sprintId, c.sprint));
   if (c.parentId !== undefined) conds.push(eq(issues.parentId, c.parentId));
@@ -73,7 +76,9 @@ export function criteriaWhere(c: IssueCriteria): SQL | undefined {
   if (c.text) {
     const q = toFtsQuery(c.text);
     if (q) {
-      conds.push(inArray(issues.id, sql`(select rowid from issues_fts where issues_fts match ${q})`));
+      conds.push(
+        inArray(issues.id, sql`(select rowid from issues_fts where issues_fts match ${q})`),
+      );
     }
   }
   const defined = conds.filter((x): x is SQL => x !== undefined);

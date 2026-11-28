@@ -1,0 +1,77 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Project, Status, Today } from '@planner/shared';
+import { sprints } from '../../db/schema';
+import { setup, type Ctx } from '../../test/helpers';
+import * as issues from '../issues/service';
+
+let t: Ctx;
+let p: Project;
+let sts: Status[];
+const D = '2027-01-01';
+beforeEach(async () => {
+  t = setup();
+  p = (await t.call<Project>('POST', '/projects', { key: 'HOME', name: 'Home' })).body;
+  sts = (await t.call<Status[]>('GET', `/projects/${p.id}/statuses`)).body;
+});
+const mk = (title: string, extra: Partial<Parameters<typeof issues.create>[1]> = {}) =>
+  issues.create(t.db, { projectId: p.id, title, ...extra });
+const today = async (date = D) => (await t.call<Today>('GET', `/today?date=${date}`)).body;
+const titles = (xs: { title: string }[]) => xs.map((x) => x.title);
+
+describe('today view', () => {
+  it('groups overdue, planned/due today, and in-progress-in-active-sprint', async () => {
+    const active = t.db.insert(sprints).values({ name: 'a', state: 'active' }).returning().get();
+    const planned = t.db.insert(sprints).values({ name: 'p', state: 'planned' }).returning().get();
+    mk('overdue', { dueDate: '2026-12-31' }); // crosses a year boundary
+    mk('planned', { plannedDate: D });
+    mk('due', { dueDate: D });
+    mk('doing', { statusId: sts[1]!.id, sprintId: active.id });
+    mk('doing-not-active', { statusId: sts[1]!.id, sprintId: planned.id });
+    mk('todo-in-active', { sprintId: active.id });
+    mk('future', { plannedDate: '2027-01-02', dueDate: '2027-01-05' });
+    mk('done-overdue', { dueDate: '2026-12-01', statusId: sts[2]!.id });
+
+    const r = await today();
+    expect(titles(r.overdue)).toEqual(['overdue']);
+    expect(titles(r.today).sort()).toEqual(['due', 'planned']);
+    expect(titles(r.inProgress)).toEqual(['doing']);
+  });
+
+  it('places each issue in exactly one group by precedence', async () => {
+    const active = t.db.insert(sprints).values({ name: 'a', state: 'active' }).returning().get();
+    mk('overdue-and-planned', {
+      dueDate: '2026-12-30',
+      plannedDate: D,
+      statusId: sts[1]!.id,
+      sprintId: active.id,
+    });
+    mk('planned-and-doing', { plannedDate: D, statusId: sts[1]!.id, sprintId: active.id });
+    const r = await today();
+    expect(titles(r.overdue)).toEqual(['overdue-and-planned']);
+    expect(titles(r.today)).toEqual(['planned-and-doing']);
+    expect(r.inProgress).toEqual([]);
+  });
+
+  it('sorts by priority then rank; overdue by due date first', async () => {
+    mk('low', { plannedDate: D, priority: 'low' });
+    mk('highest', { plannedDate: D, priority: 'highest' });
+    mk('med-a', { plannedDate: D });
+    mk('med-b', { plannedDate: D });
+    mk('late2', { dueDate: '2026-12-20' });
+    mk('late1', { dueDate: '2026-12-10' });
+    const r = await today();
+    expect(titles(r.today)).toEqual(['highest', 'med-a', 'med-b', 'low']);
+    expect(titles(r.overdue)).toEqual(['late1', 'late2']);
+  });
+
+  it('excludes archived projects', async () => {
+    mk('planned', { plannedDate: D });
+    await t.call('POST', `/projects/${p.id}/archive`);
+    expect((await today()).today).toEqual([]);
+  });
+
+  it('validates the date', async () => {
+    expect((await t.call('GET', '/today')).status).toBe(400);
+    expect((await t.call('GET', '/today?date=2027-02-30')).status).toBe(400);
+  });
+});

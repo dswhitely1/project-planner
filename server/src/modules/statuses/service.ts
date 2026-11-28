@@ -35,7 +35,11 @@ export function get(db: DbOrTx, id: number): Status {
 
 export function createDefaults(db: DbOrTx, projectId: number): Status[] {
   return DEFAULT_STATUSES.map((s, i) =>
-    db.insert(statuses).values({ projectId, ...s, position: i }).returning().get(),
+    db
+      .insert(statuses)
+      .values({ projectId, ...s, position: i })
+      .returning()
+      .get(),
   );
 }
 
@@ -110,8 +114,7 @@ export function remove(db: Db, id: number, reassignTo?: number): void {
       }
       const now = nowIso();
       for (const issue of using) {
-        const completedAt =
-          target.category === 'done' ? (issue.completedAt ?? now) : null;
+        const completedAt = target.category === 'done' ? (issue.completedAt ?? now) : null;
         tx.update(issues)
           .set({ statusId: target.id, completedAt, updatedAt: now })
           .where(eq(issues.id, issue.id))
@@ -151,4 +154,3 @@ export function firstInCategory(db: DbOrTx, projectId: number, category: StatusC
   if (!row) throw conflict('no_status_in_category', `Project has no ${category} status`);
   return row;
 }
-

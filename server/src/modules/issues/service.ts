@@ -70,7 +70,10 @@ function childrenOf(db: DbOrTx, id: number): IssueRow[] {
 // ---------- helpers ----------
 
 function maxRank(db: DbOrTx): string | null {
-  const r = db.select({ m: sql<string | null>`max(${issues.rank})` }).from(issues).get();
+  const r = db
+    .select({ m: sql<string | null>`max(${issues.rank})` })
+    .from(issues)
+    .get();
   return r?.m ?? null;
 }
 
@@ -91,7 +94,8 @@ function sprintRow(db: DbOrTx, sprintId: number | null) {
 
 function assertSprintOpen(db: DbOrTx, sprintId: number | null) {
   const s = sprintRow(db, sprintId);
-  if (s?.state === 'closed') throw conflict('sprint_closed', 'Cannot add issues to a closed sprint');
+  if (s?.state === 'closed')
+    throw conflict('sprint_closed', 'Cannot add issues to a closed sprint');
   return s;
 }
 
@@ -104,7 +108,8 @@ function resolveParent(
 ): IssueRow | null {
   const parent = parentId === null ? null : getRowOr400(db, parentId);
   if (parent) {
-    if (parent.id === selfId) throw conflict('invalid_hierarchy', 'An issue cannot be its own parent');
+    if (parent.id === selfId)
+      throw conflict('invalid_hierarchy', 'An issue cannot be its own parent');
     if (parent.projectId !== projectId) {
       throw conflict('invalid_hierarchy', 'Parent must be in the same project');
     }
@@ -136,7 +141,8 @@ const disp = {
   sprint: (db: DbOrTx, id: number | null) =>
     id === null
       ? 'Backlog'
-      : (db.select({ n: sprints.name }).from(sprints).where(eq(sprints.id, id)).get()?.n ?? `#${id}`),
+      : (db.select({ n: sprints.name }).from(sprints).where(eq(sprints.id, id)).get()?.n ??
+        `#${id}`),
   parent: (db: DbOrTx, id: number | null) =>
     id === null
       ? null
@@ -153,7 +159,8 @@ const disp = {
           .map((l) => l.n)
           .join(', '),
 };
-const str = (v: string | number | null | undefined) => (v === null || v === undefined ? null : String(v));
+const str = (v: string | number | null | undefined) =>
+  v === null || v === undefined ? null : String(v);
 
 // ---------- writes ----------
 
@@ -219,7 +226,12 @@ interface ApplyOptions {
 }
 
 /** Shared by update() and move(): validates, writes, cascades, logs. */
-export function applyPatch(tx: DbOrTx, id: number, patch: UpdateIssueInput, opts: ApplyOptions = {}): void {
+export function applyPatch(
+  tx: DbOrTx,
+  id: number,
+  patch: UpdateIssueInput,
+  opts: ApplyOptions = {},
+): void {
   const before = getRow(tx, id);
   const beforeLabels = labelIdsFor(tx, [id]).get(id) ?? [];
 
@@ -305,18 +317,35 @@ export function applyPatch(tx: DbOrTx, id: number, patch: UpdateIssueInput, opts
     changes.push({ field: 'description', from: null, to: 'updated' });
   }
   if (before.statusId !== after.statusId) {
-    changes.push({ field: 'status', from: disp.status(tx, before.statusId), to: disp.status(tx, after.statusId) });
+    changes.push({
+      field: 'status',
+      from: disp.status(tx, before.statusId),
+      to: disp.status(tx, after.statusId),
+    });
   }
   if (before.sprintId !== after.sprintId) {
-    changes.push({ field: 'sprint', from: disp.sprint(tx, before.sprintId), to: disp.sprint(tx, after.sprintId) });
+    changes.push({
+      field: 'sprint',
+      from: disp.sprint(tx, before.sprintId),
+      to: disp.sprint(tx, after.sprintId),
+    });
   }
   if (before.parentId !== after.parentId) {
-    changes.push({ field: 'parent', from: disp.parent(tx, before.parentId), to: disp.parent(tx, after.parentId) });
+    changes.push({
+      field: 'parent',
+      from: disp.parent(tx, before.parentId),
+      to: disp.parent(tx, after.parentId),
+    });
   }
   if (patch.labelIds) {
     const a = [...beforeLabels].sort().join(',');
     const b = [...new Set(patch.labelIds)].sort().join(',');
-    if (a !== b) changes.push({ field: 'labels', from: disp.labels(tx, beforeLabels), to: disp.labels(tx, patch.labelIds) });
+    if (a !== b)
+      changes.push({
+        field: 'labels',
+        from: disp.labels(tx, beforeLabels),
+        to: disp.labels(tx, patch.labelIds),
+      });
   }
   const moveFields = new Set(['status', 'sprint']);
   for (const ch of changes) {
@@ -341,7 +370,10 @@ export function move(db: Db, id: number, input: MoveIssueInput): Issue {
     if (input.prevId !== undefined || input.nextId !== undefined) {
       const lo = prev?.rank ?? null;
       const hi = next?.rank ?? null;
-      rank = lo !== null && hi !== null && lo >= hi ? generateKeyBetween(lo, null) : generateKeyBetween(lo, hi);
+      rank =
+        lo !== null && hi !== null && lo >= hi
+          ? generateKeyBetween(lo, null)
+          : generateKeyBetween(lo, hi);
     }
     const patch: UpdateIssueInput = {};
     if (input.statusId !== undefined) patch.statusId = input.statusId;
@@ -355,7 +387,9 @@ export function remove(db: Db, id: number): void {
   db.transaction((tx) => {
     getRow(tx, id);
     // Subtasks are deleted with their parent; epic children are detached by FK (SET NULL).
-    tx.delete(issues).where(and(eq(issues.parentId, id), eq(issues.type, 'subtask'))).run();
+    tx.delete(issues)
+      .where(and(eq(issues.parentId, id), eq(issues.type, 'subtask')))
+      .run();
     tx.delete(issues).where(eq(issues.id, id)).run();
   });
 }

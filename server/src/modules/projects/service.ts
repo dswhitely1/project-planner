@@ -36,7 +36,11 @@ export function getByKey(db: DbOrTx, key: string): Project {
 
 export function create(db: Db, input: CreateProjectInput): Project {
   return db.transaction((tx) => {
-    const exists = tx.select({ id: projects.id }).from(projects).where(eq(projects.key, input.key)).get();
+    const exists = tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.key, input.key))
+      .get();
     if (exists) throw conflict('project_key_taken', `Project key ${input.key} is already in use`);
     const row = tx
       .insert(projects)
@@ -52,7 +56,12 @@ export function update(db: DbOrTx, id: number, input: UpdateProjectInput): Proje
   getRow(db, id);
   if (Object.keys(input).length === 0) return get(db, id);
   return toProject(
-    db.update(projects).set({ ...input, updatedAt: nowIso() }).where(eq(projects.id, id)).returning().get(),
+    db
+      .update(projects)
+      .set({ ...input, updatedAt: nowIso() })
+      .where(eq(projects.id, id))
+      .returning()
+      .get(),
   );
 }
 

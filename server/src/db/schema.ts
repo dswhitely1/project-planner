@@ -105,7 +105,10 @@ export const issueLabels = sqliteTable(
       .notNull()
       .references(() => labels.id, { onDelete: 'cascade' }),
   },
-  (t) => [primaryKey({ columns: [t.issueId, t.labelId] }), index('issue_labels_label_idx').on(t.labelId)],
+  (t) => [
+    primaryKey({ columns: [t.issueId, t.labelId] }),
+    index('issue_labels_label_idx').on(t.labelId),
+  ],
 );
 
 export const comments = sqliteTable(

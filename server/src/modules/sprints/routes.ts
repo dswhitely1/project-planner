@@ -8,7 +8,9 @@ import * as sprints from './service';
 export function sprintRoutes(db: Db) {
   const r = new Hono();
   r.get('/', (c) => c.json(sprints.list(db)));
-  r.post('/', async (c) => c.json(sprints.create(db, parseOrThrow(CreateSprintSchema, await jsonBody(c))), 201));
+  r.post('/', async (c) =>
+    c.json(sprints.create(db, parseOrThrow(CreateSprintSchema, await jsonBody(c))), 201),
+  );
   r.get('/:id', (c) => c.json(sprints.get(db, idParam(c))));
   r.patch('/:id', async (c) =>
     c.json(sprints.update(db, idParam(c), parseOrThrow(UpdateSprintSchema, await jsonBody(c)))),

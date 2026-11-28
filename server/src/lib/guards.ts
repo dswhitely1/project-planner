@@ -21,7 +21,7 @@ export const localOnly: MiddlewareHandler = async (c, next) => {
   if (method !== 'GET' && method !== 'HEAD') {
     const origin = c.req.header('origin');
     if (origin) {
-      let ok = false;
+      let ok: boolean;
       try {
         ok = LOCAL_HOSTNAMES.has(new URL(origin).hostname.toLowerCase());
       } catch {

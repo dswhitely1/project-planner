@@ -13,7 +13,9 @@ import * as projects from './service';
 
 export function projectRoutes(db: Db) {
   const r = new Hono();
-  r.get('/', (c) => c.json(projects.list(db, { includeArchived: c.req.query('includeArchived') === 'true' })));
+  r.get('/', (c) =>
+    c.json(projects.list(db, { includeArchived: c.req.query('includeArchived') === 'true' })),
+  );
   r.post('/', async (c) =>
     c.json(projects.create(db, parseOrThrow(CreateProjectSchema, await jsonBody(c))), 201),
   );
@@ -33,7 +35,10 @@ export function projectRoutes(db: Db) {
   r.post('/:id/statuses', async (c) => {
     const id = idParam(c);
     projects.get(db, id);
-    return c.json(statuses.create(db, id, parseOrThrow(CreateStatusSchema, await jsonBody(c))), 201);
+    return c.json(
+      statuses.create(db, id, parseOrThrow(CreateStatusSchema, await jsonBody(c))),
+      201,
+    );
   });
   r.post('/:id/statuses/reorder', async (c) => {
     const id = idParam(c);

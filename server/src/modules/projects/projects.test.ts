@@ -40,7 +40,10 @@ describe('projects', () => {
 
   it('does not allow changing the key', async () => {
     const p = await createProject();
-    const res = await t.call<Project>('PATCH', `/projects/${p.id}`, { key: 'NEW', name: 'Renamed' });
+    const res = await t.call<Project>('PATCH', `/projects/${p.id}`, {
+      key: 'NEW',
+      name: 'Renamed',
+    });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ key: 'HOME', name: 'Renamed' });
   });
@@ -100,7 +103,10 @@ describe('statuses', () => {
 
   it('refuses to delete a status in use, then reassigns', async () => {
     const extra = (
-      await t.call<Status>('POST', `/projects/${p.id}/statuses`, { name: 'Shipped', category: 'done' })
+      await t.call<Status>('POST', `/projects/${p.id}/statuses`, {
+        name: 'Shipped',
+        category: 'done',
+      })
     ).body;
     const issue = issues.create(t.db, { projectId: p.id, title: 'x', statusId: extra.id });
     expect(issue.completedAt).not.toBeNull();

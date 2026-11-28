@@ -42,7 +42,8 @@ export function update(db: DbOrTx, id: number, input: UpdateSprintInput): Sprint
 export function start(db: Db, id: number): Sprint {
   return db.transaction((tx) => {
     const s = get(tx, id);
-    if (s.state !== 'planned') throw conflict('invalid_sprint_state', 'Only planned sprints can be started');
+    if (s.state !== 'planned')
+      throw conflict('invalid_sprint_state', 'Only planned sprints can be started');
     const active = tx
       .select({ id: sprints.id })
       .from(sprints)
@@ -59,25 +60,41 @@ function unfinishedParents(tx: DbOrTx, sprintId: number) {
     .select({ id: issues.id })
     .from(issues)
     .innerJoin(statuses, eq(statuses.id, issues.statusId))
-    .where(and(eq(issues.sprintId, sprintId), ne(statuses.category, 'done'), ne(issues.type, 'subtask')))
+    .where(
+      and(eq(issues.sprintId, sprintId), ne(statuses.category, 'done'), ne(issues.type, 'subtask')),
+    )
     .all();
 }
 
-export function close(db: Db, id: number, moveTo: number | null): { sprint: Sprint; moved: number } {
+export function close(
+  db: Db,
+  id: number,
+  moveTo: number | null,
+): { sprint: Sprint; moved: number } {
   return db.transaction((tx) => {
     const s = get(tx, id);
-    if (s.state !== 'active') throw conflict('invalid_sprint_state', 'Only the active sprint can be closed');
+    if (s.state !== 'active')
+      throw conflict('invalid_sprint_state', 'Only the active sprint can be closed');
     if (moveTo !== null) {
-      if (moveTo === id) throw badRequest('invalid_sprint', 'Cannot move issues into the sprint being closed');
+      if (moveTo === id)
+        throw badRequest('invalid_sprint', 'Cannot move issues into the sprint being closed');
       const target = tx.select().from(sprints).where(eq(sprints.id, moveTo)).get();
       if (!target) throw badRequest('invalid_sprint', 'Target sprint does not exist');
       if (target.state !== 'planned') {
-        throw conflict('invalid_sprint_state', 'Unfinished issues can only move to a planned sprint');
+        throw conflict(
+          'invalid_sprint_state',
+          'Unfinished issues can only move to a planned sprint',
+        );
       }
     }
     const toMove = unfinishedParents(tx, id);
     for (const { id: issueId } of toMove) applyPatch(tx, issueId, { sprintId: moveTo });
-    const sprint = tx.update(sprints).set({ state: 'closed' }).where(eq(sprints.id, id)).returning().get();
+    const sprint = tx
+      .update(sprints)
+      .set({ state: 'closed' })
+      .where(eq(sprints.id, id))
+      .returning()
+      .get();
     return { sprint, moved: toMove.length };
   });
 }
@@ -86,7 +103,8 @@ export function close(db: Db, id: number, moveTo: number | null): { sprint: Spri
 export function remove(db: Db, id: number): void {
   db.transaction((tx) => {
     const s = get(tx, id);
-    if (s.state !== 'planned') throw conflict('invalid_sprint_state', 'Only planned sprints can be deleted');
+    if (s.state !== 'planned')
+      throw conflict('invalid_sprint_state', 'Only planned sprints can be deleted');
     const parents = tx
       .select({ id: issues.id })
       .from(issues)

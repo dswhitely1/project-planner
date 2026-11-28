@@ -17,7 +17,8 @@ beforeEach(async () => {
 
 const mk = (extra: Partial<Parameters<typeof issues.create>[1]> = {}) =>
   issues.create(t.db, { projectId: p.id, title: 'Issue', ...extra });
-const activityOf = async (id: number) => (await t.call<Activity[]>('GET', `/issues/${id}/activity`)).body;
+const activityOf = async (id: number) =>
+  (await t.call<Activity[]>('GET', `/issues/${id}/activity`)).body;
 const sprint = (state: 'planned' | 'active' | 'closed' = 'planned', name = 'S1') =>
   t.db.insert(sprints).values({ name, state }).returning().get();
 
@@ -62,7 +63,8 @@ describe('issue creation', () => {
   it('validates input', async () => {
     expect((await t.call('POST', '/issues', { projectId: p.id, title: '' })).status).toBe(400);
     expect(
-      (await t.call('POST', '/issues', { projectId: p.id, title: 'x', dueDate: '2026-02-30' })).status,
+      (await t.call('POST', '/issues', { projectId: p.id, title: 'x', dueDate: '2026-02-30' }))
+        .status,
     ).toBe(400);
   });
 
@@ -88,7 +90,8 @@ describe('hierarchy rules', () => {
     ['subtask', 'subtask'],
   ] as const)('rejects a %s under a %s', async (child, parentType) => {
     let parent: Issue;
-    if (parentType === 'subtask') parent = mk({ type: 'subtask', parentId: mk({ type: 'task' }).id });
+    if (parentType === 'subtask')
+      parent = mk({ type: 'subtask', parentId: mk({ type: 'task' }).id });
     else parent = mk({ type: parentType });
     const res = await t.call('POST', '/issues', {
       projectId: p.id,
@@ -179,7 +182,9 @@ describe('updates and activity', () => {
     expect(i.labelIds).toEqual([a.id]);
     const res = await t.call<Issue>('PATCH', `/issues/${i.id}`, { labelIds: [b.id, a.id] });
     expect(res.body.labelIds).toEqual([a.id, b.id]);
-    expect((await activityOf(i.id)).some((x) => x.field === 'labels' && x.toValue === 'a, b')).toBe(true);
+    expect((await activityOf(i.id)).some((x) => x.field === 'labels' && x.toValue === 'a, b')).toBe(
+      true,
+    );
     expect((await t.call('PATCH', `/issues/${i.id}`, { labelIds: [999] })).status).toBe(400);
   });
 });
@@ -214,7 +219,12 @@ describe('move', () => {
     const [a, b, c] = [mk({ title: 'a' }), mk({ title: 'b' }), mk({ title: 'c' })];
     // Move c between a and b.
     await t.call('POST', `/issues/${c.id}/move`, { prevId: a.id, nextId: b.id });
-    const list = (await t.call<Issue[]>('GET', `/issues?criteria=${encodeURIComponent(JSON.stringify({ projectIds: [p.id] }))}`)).body;
+    const list = (
+      await t.call<Issue[]>(
+        'GET',
+        `/issues?criteria=${encodeURIComponent(JSON.stringify({ projectIds: [p.id] }))}`,
+      )
+    ).body;
     expect(list.map((i) => i.title)).toEqual(['a', 'c', 'b']);
     // Move a to the end.
     await t.call('POST', `/issues/${a.id}/move`, { prevId: b.id, nextId: null });

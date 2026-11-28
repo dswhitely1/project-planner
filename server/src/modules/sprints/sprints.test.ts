@@ -21,12 +21,18 @@ describe('sprint lifecycle', () => {
     const s = await newSprint();
     expect(s.state).toBe('planned');
     expect((await t.call<Sprint>('POST', `/sprints/${s.id}/start`)).body.state).toBe('active');
-    const closed = await t.call<{ sprint: Sprint }>('POST', `/sprints/${s.id}/close`, { moveTo: null });
+    const closed = await t.call<{ sprint: Sprint }>('POST', `/sprints/${s.id}/close`, {
+      moveTo: null,
+    });
     expect(closed.body.sprint.state).toBe('closed');
   });
 
   it('validates date order', async () => {
-    const res = await t.call('POST', '/sprints', { name: 'x', startDate: '2026-12-07', endDate: '2026-12-01' });
+    const res = await t.call('POST', '/sprints', {
+      name: 'x',
+      startDate: '2026-12-07',
+      endDate: '2026-12-01',
+    });
     expect(res.status).toBe(400);
     const s = await newSprint('y', { startDate: '2026-12-01' });
     expect((await t.call('PATCH', `/sprints/${s.id}`, { endDate: '2026-11-01' })).status).toBe(400);
@@ -76,7 +82,9 @@ describe('closing with unfinished work', () => {
     const sub = mk({ type: 'subtask', parentId: open.id });
     const done = mk({ sprintId: s1.id, statusId: sts[2]!.id });
     await t.call('POST', `/sprints/${s1.id}/start`);
-    const res = await t.call<{ moved: number }>('POST', `/sprints/${s1.id}/close`, { moveTo: s2.id });
+    const res = await t.call<{ moved: number }>('POST', `/sprints/${s1.id}/close`, {
+      moveTo: s2.id,
+    });
     expect(res.body.moved).toBe(1);
     expect(issues.get(t.db, open.id).sprintId).toBe(s2.id);
     expect(issues.get(t.db, sub.id).sprintId).toBe(s2.id);
