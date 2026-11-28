@@ -27,13 +27,13 @@ A Jira-style project tracker the user can use as their daily project planner.
 - [x] T8 issue move + list criteria
 - [x] T9 sprints
 - [x] T10 comments, search, filters, today
-- [ ] T11 web scaffold + shell
-- [ ] T12 issue panel + create modal
-- [ ] T13 Today view
-- [ ] T14 boards
-- [ ] T15 backlog / sprint planning
-- [ ] T16 search/filters + project settings
-- [ ] T17 keyboard shortcuts
+- [x] T11 web scaffold + shell
+- [x] T12 issue panel + create modal
+- [x] T13 Today view
+- [x] T14 boards
+- [x] T15 backlog / sprint planning
+- [x] T16 search/filters + project settings
+- [x] T17 keyboard shortcuts
 - [ ] T18 e2e, check script, CI
 
 ## Blockers
