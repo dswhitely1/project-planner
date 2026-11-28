@@ -27,6 +27,14 @@ export function list(db: DbOrTx, projectId: number): Status[] {
     .all();
 }
 
+export function listAll(db: DbOrTx): Status[] {
+  return db
+    .select()
+    .from(statuses)
+    .orderBy(asc(statuses.projectId), asc(statuses.position), asc(statuses.id))
+    .all();
+}
+
 export function get(db: DbOrTx, id: number): Status {
   const row = db.select().from(statuses).where(eq(statuses.id, id)).get();
   if (!row) throw notFound('Status');

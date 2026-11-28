@@ -74,6 +74,11 @@ describe('statuses', () => {
     sts = (await t.call<Status[]>('GET', `/projects/${p.id}/statuses`)).body;
   });
 
+  it('lists all statuses across projects', async () => {
+    await createProject('WORK', 'Work');
+    expect((await t.call<Status[]>('GET', '/statuses')).body).toHaveLength(6);
+  });
+
   it('adds a status at the end and reorders', async () => {
     const created = await t.call<Status>('POST', `/projects/${p.id}/statuses`, {
       name: 'Review',

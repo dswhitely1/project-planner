@@ -7,6 +7,7 @@ import * as statuses from './service';
 
 export function statusRoutes(db: Db) {
   const r = new Hono();
+  r.get('/', (c) => c.json(statuses.listAll(db)));
   r.patch('/:id', async (c) =>
     c.json(statuses.update(db, idParam(c), parseOrThrow(UpdateStatusSchema, await jsonBody(c)))),
   );
