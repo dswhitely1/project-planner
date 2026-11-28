@@ -1,8 +1,8 @@
 # Handoff
 
-**From:** Brainstorming (all roles)
-**To:** User review, then Phase 1 Strategy (CTO + PM)
+**From:** CTO + PM (Phase 1)
+**To:** Principal Architect + Staff Engineer (Phase 2)
 
-Design approved section by section and written to `.10x/specs/2026-11-28-daily-planner-design.md` (feature slug `daily-planner`).
-Key decisions: single user; local web app on localhost; TS stack (React/Vite/TanStack + Hono + Drizzle/SQLite); per-project statuses with categories; global cross-project sprints; `planned_date` drives the Today view; all features in one spec.
-Waiting on: user's final review of the spec.
+Verdict: build. Stack: React/Vite/TanStack + Hono + Drizzle/better-sqlite3 + Zod, npm workspaces (shared/server/web).
+Scope and stories: `decisions/product-manager/daily-planner.md`. Full design: `specs/2026-11-28-daily-planner-design.md`.
+Architect: write ADRs for (1) the local two-tier architecture and stack, (2) SQLite + Drizzle data layer incl. FTS5 and migration backups, (3) fractional-index ranking, (4) activity log written in the same transaction.
