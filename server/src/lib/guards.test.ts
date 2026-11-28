@@ -32,7 +32,9 @@ describe('origin allowlist', () => {
   });
 
   it('requires an exact application/json media type', async () => {
-    expect((await post({ 'content-type': 'application/json-evil' })).status).toBe(415);
+    expect(
+      (await post({ 'content-type': 'application/json-evil', 'content-length': '24' })).status,
+    ).toBe(415);
     expect(
       (await post({ 'content-type': 'application/json; charset=utf-8' }, '{"key":"EF","name":"z"}'))
         .status,

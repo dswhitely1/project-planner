@@ -17,3 +17,8 @@
 
 ## Status
 PASS: 105 unit/integration and 6 e2e green on 2026-11-28.
+
+## Addendum (2026-11-28)
+- Flaky journey 3 root-caused (dnd-kit 50 ms post-drop click suppression) and fixed in `dragTo`; 80/80 across 8 repeats.
+- Gap found: no real-server contract tests and no UI delete coverage, which let a high-severity regression through. Added `e2e/api.spec.ts` and journey 6. Now 10 e2e tests.
+

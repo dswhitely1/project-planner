@@ -59,5 +59,8 @@ A Jira-style project tracker the user can use as their daily project planner.
 ## Done: tooling migration (ADR-006), 2026-11-28
 - [x] TypeScript 7 + oxlint/tsgolint; `npm run check` PASS (110 + 7 e2e)
 
+## Incident (2026-11-28): all DELETEs returned 415, fixed
+- See `reviews/2026-11-28-incident-delete-415.md`. `npm run check` PASS (110 + 10 e2e).
+
 ## Blockers
 None.

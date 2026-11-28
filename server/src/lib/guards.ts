@@ -55,10 +55,11 @@ export function localOnly({ allowedOrigins }: GuardOptions = {}): MiddlewareHand
       }
       const ct = c.req.header('content-type');
       const len = c.req.header('content-length');
+      // Per RFC 9112 §6.3 a request has a body iff it has Content-Length or
+      // Transfer-Encoding. Don't inspect the stream: the Node adapter gives even
+      // bodiless DELETEs a non-null body, which made every delete a 415.
       const hasBody =
-        (len !== undefined && len !== '0') ||
-        c.req.header('transfer-encoding') !== undefined ||
-        (len === undefined && c.req.raw.body !== null);
+        (len !== undefined && len !== '0') || c.req.header('transfer-encoding') !== undefined;
       const mediaType = ct?.split(';')[0]?.trim().toLowerCase();
       if (hasBody && mediaType !== 'application/json') {
         return c.json(

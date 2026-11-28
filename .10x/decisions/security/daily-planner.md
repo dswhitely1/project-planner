@@ -21,3 +21,7 @@ No auth by design: single user, loopback-only. Defences, in order:
 
 ## Status
 PASS: 2 medium and 6 low/info findings fixed (commit eb90890). No open findings.
+
+## Addendum (2026-11-28): body detection regression
+The Phase 5 guard change made every real DELETE return 415. Fixed: body presence is now RFC 9112 based (Content-Length/Transfer-Encoding). CSRF posture unchanged. See `reviews/2026-11-28-incident-delete-415.md`. New rule: transport-level guards are tested against the real server (`e2e/api.spec.ts`).
+

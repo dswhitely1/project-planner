@@ -25,17 +25,46 @@ export async function apiIssue(request: APIRequestContext, data: Record<string, 
   return (await res.json()) as { id: number; key: string; statusId: number };
 }
 
-/** dnd-kit needs real pointer movement past its activation distance. */
-export async function dragTo(page: Page, source: Locator, target: Locator) {
+/**
+ * dnd-kit only activates on real pointer movement past its activation distance.
+ *
+ * After a drop, dnd-kit swallows *every* click on the page for 50 ms (a capture-phase
+ * listener on document, removed via `setTimeout(…, 50)` in @dnd-kit/core's
+ * AbstractPointerSensor.detach). A test that clicks straight after a drop can lose
+ * that click, which made CI flaky. So this waits for the persisted move to respond,
+ * then past that window.
+ */
+export async function dragTo(
+  page: Page,
+  source: Locator,
+  target: Locator,
+  { expectMove = true }: { expectMove?: boolean } = {},
+) {
+  await target.scrollIntoViewIfNeeded();
   const s = await source.boundingBox();
   const t = await target.boundingBox();
-  if (!s || !t) throw new Error('drag: element not visible');
+  const vp = page.viewportSize();
+  if (!s || !t || !vp) throw new Error('dragTo: source or target not rendered');
+  const inView = (b: { y: number; height: number }) =>
+    b.y >= 0 && b.y + Math.min(b.height, 60) <= vp.height;
+  if (!inView(s) || !inView(t)) {
+    throw new Error(
+      'dragTo: source and target must both fit in the viewport (test setup left too much on the page?)',
+    );
+  }
+  const moved = expectMove
+    ? page.waitForResponse(
+        (r) => /\/api\/issues\/\d+\/move$/.test(r.url()) && r.request().method() === 'POST',
+      )
+    : null;
   await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2);
   await page.mouse.down();
   await page.mouse.move(s.x + s.width / 2 + 10, s.y + s.height / 2 + 10, { steps: 5 });
   await page.mouse.move(t.x + t.width / 2, t.y + Math.min(t.height / 2, 60), { steps: 15 });
   await page.waitForTimeout(100);
   await page.mouse.up();
+  await moved;
+  await page.waitForTimeout(100); // > dnd-kit's 50 ms post-drop click suppression
 }
 
 export const column = (page: Page, containerId: string) =>

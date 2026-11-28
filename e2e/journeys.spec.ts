@@ -75,13 +75,15 @@ test('3. plan, start, and complete a sprint, moving unfinished work', async ({ p
   const key = uniqueKey('SP');
   const p = await apiProject(request, key);
   await apiIssue(request, { projectId: p.id, title: `${key} unfinished`, estimate: 3 });
-  // Close any sprint left active by other runs.
+  // Start from a clean sprint state: earlier tests, CI retries and --repeat-each
+  // share one server, and leftover planned sprints push drop targets off-screen.
   for (const s of (await (await request.get('/api/sprints')).json()) as {
     id: number;
     state: string;
   }[]) {
     if (s.state === 'active')
       await request.post(`/api/sprints/${s.id}/close`, { data: { moveTo: null } });
+    if (s.state === 'planned') await request.delete(`/api/sprints/${s.id}`);
   }
   await page.goto('/backlog');
   await page.getByLabel('Project filter').selectOption({ label: key });
@@ -207,4 +209,25 @@ test('4b. unfinished work planned for earlier days carries over to Today (ADR-00
   await expect(planned.getByText(`${key} slipped B`)).toBeVisible();
   await expect(planned.getByText(`${key} slipped C`)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Carried over' })).toHaveCount(0);
+});
+
+test('6. delete an issue and a comment from the issue panel', async ({ page, request }) => {
+  const key = uniqueKey('DL');
+  const p = await apiProject(request, key);
+  const issue = await apiIssue(request, { projectId: p.id, title: `${key} doomed` });
+  await request.post(`/api/issues/${issue.id}/comments`, { data: { body: 'a comment' } });
+
+  await page.goto(`/p/${key}?issue=${issue.key}`);
+  const panel = page.getByRole('complementary', { name: 'Issue details' });
+  await expect(panel.getByText('a comment', { exact: true })).toBeVisible();
+
+  page.once('dialog', (d) => void d.accept());
+  await panel.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(panel.getByText('a comment', { exact: true })).toHaveCount(0);
+
+  page.once('dialog', (d) => void d.accept());
+  await panel.getByRole('button', { name: 'Delete issue' }).click();
+  await expect(page.getByRole('complementary', { name: 'Issue details' })).toHaveCount(0);
+  await expect(page.locator('[data-issue-id]', { hasText: `${key} doomed` })).toHaveCount(0);
+  expect((await request.get(`/api/issues/${issue.key}`)).status()).toBe(404);
 });

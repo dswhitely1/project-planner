@@ -1,0 +1,31 @@
+/**
+ * Contract checks against the real Node server (not Hono's in-process
+ * app.request), where request bodies and headers behave like in a browser.
+ */
+import { expect, test } from '@playwright/test';
+import { apiIssue, apiProject, uniqueKey } from './helpers';
+
+test('bodiless DELETE and POST requests work on the real server', async ({ request }) => {
+  const p = await apiProject(request, uniqueKey('AP'));
+  const issue = await apiIssue(request, { projectId: p.id, title: 'to delete' });
+  const sprint = (await (await request.post('/api/sprints', { data: { name: 'tmp' } })).json()) as {
+    id: number;
+  };
+  expect((await request.delete(`/api/issues/${issue.id}`)).status()).toBe(204);
+  expect((await request.delete(`/api/sprints/${sprint.id}`)).status()).toBe(204);
+  expect((await request.post(`/api/projects/${p.id}/archive`)).status()).toBe(200);
+  // Browser-style fetch from the app's own origin.
+  const res = await request.fetch(`/api/projects/${p.id}/unarchive`, {
+    method: 'POST',
+    headers: { origin: 'http://127.0.0.1:4318' },
+  });
+  expect(res.status()).toBe(200);
+});
+
+test('non-JSON bodies are still rejected', async ({ request }) => {
+  const res = await request.post('/api/projects', {
+    headers: { 'content-type': 'text/plain' },
+    data: 'key=AB&name=x',
+  });
+  expect(res.status()).toBe(415);
+});
