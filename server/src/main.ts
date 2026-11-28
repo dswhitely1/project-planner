@@ -5,12 +5,17 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app';
 import { HOST, loadConfig } from './config';
 import { openDatabase } from './db/client';
+import { localOrigins } from './lib/guards';
 import { createLogger } from './lib/logger';
 
 const config = loadConfig();
 
+// Data, logs and backups are private to the user (0700 dirs, 0600 files).
+process.umask(0o077);
+
 try {
-  fs.mkdirSync(config.dataDir, { recursive: true });
+  fs.mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
+  fs.chmodSync(config.dataDir, 0o700);
   fs.accessSync(config.dataDir, fs.constants.W_OK);
 } catch {
   console.error(`Data directory is not writable: ${config.dataDir}`);
@@ -33,6 +38,8 @@ const app = createApp({
   db: opened.db,
   logger,
   staticDir: config.production ? webDist : undefined,
+  // The app itself, plus the Vite dev server (which proxies /api) outside production.
+  allowedOrigins: localOrigins(config.production ? [config.port] : [config.port, 5173]),
 });
 
 const server = serve({ fetch: app.fetch, hostname: HOST, port: config.port }, (info) => {

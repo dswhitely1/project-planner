@@ -1,10 +1,11 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { serveStatic } from '@hono/node-server/serve-static';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Db } from './db/client';
 import { AppError } from './lib/errors';
-import { localOnly } from './lib/guards';
+import { localOnly, securityHeaders } from './lib/guards';
 import { silentLogger, type Logger } from './lib/logger';
 import { apiRoutes } from './routes';
 
@@ -13,12 +14,25 @@ export interface AppOptions {
   logger?: Logger;
   /** Absolute path to the built web app; when set, it is served with SPA fallback. */
   staticDir?: string;
+  /** Exact origins allowed to make writes; see `localOrigins()`. */
+  allowedOrigins?: Set<string>;
 }
 
-export function createApp({ db, logger = silentLogger, staticDir }: AppOptions) {
+export const MAX_BODY_BYTES = 1_000_000;
+
+export function createApp({ db, logger = silentLogger, staticDir, allowedOrigins }: AppOptions) {
   const app = new Hono();
 
-  app.use('*', localOnly);
+  app.use('*', securityHeaders);
+  app.use('*', localOnly({ allowedOrigins }));
+  app.use(
+    '/api/*',
+    bodyLimit({
+      maxSize: MAX_BODY_BYTES,
+      onError: (c) =>
+        c.json({ error: { code: 'payload_too_large', message: 'Request body too large' } }, 413),
+    }),
+  );
 
   app.onError((err, c) => {
     if (err instanceof AppError) {

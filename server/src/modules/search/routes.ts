@@ -8,9 +8,11 @@ import { listIssues } from './service';
 export function searchRoutes(db: Db) {
   const r = new Hono();
   r.get('/', (c) => {
-    const criteria = parseOrThrow(IssueCriteriaSchema, jsonQuery(c, 'criteria'));
+    const raw = jsonQuery(c, 'criteria');
     const q = c.req.query('q');
-    return c.json(listIssues(db, q ? { ...criteria, text: q } : criteria));
+    // `q` goes through the same schema (trim, 200-char limit) as criteria.text.
+    const merged = q ? { ...(raw as object), text: q } : raw;
+    return c.json(listIssues(db, parseOrThrow(IssueCriteriaSchema, merged)));
   });
   return r;
 }

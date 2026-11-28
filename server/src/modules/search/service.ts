@@ -10,6 +10,9 @@ import { hydrate } from '../issues/service';
  */
 export function toFtsQuery(text: string): string | null {
   const terms = text
+    // Control characters (incl. NUL) break FTS5 string literals.
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .split(/\s+/)
     .map((t) => t.replace(/"/g, '""').trim())
     .filter(Boolean);
