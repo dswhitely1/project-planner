@@ -51,10 +51,10 @@ A Jira-style project tracker the user can use as their daily project planner.
 - Route-level code splitting (bundle about 620 KB).
 - Revisit TS 7 once typescript-eslint supports it; drizzle-kit's dev-only esbuild advisory.
 
-## In progress: today-carry-over (ADR-005)
-- [ ] Server: carriedOver group + tests
-- [ ] Web: Carried over section, Do today / Move all
-- [ ] Verify: check + e2e
+## Done: today-carry-over (ADR-005), 2026-11-28
+- [x] Server: carriedOver group + tests
+- [x] Web: Carried over section, Do today / Move all
+- [x] Verify: `npm run check` PASS (110 unit/integration, 7 e2e)
 
 ## Blockers
 None.

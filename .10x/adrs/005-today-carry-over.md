@@ -28,4 +28,4 @@ The v1 spec showed only `planned_date = today` on Today. Unfinished items planne
 - **Risk:** large carry-over lists. The bulk action is sequential, which is fine at personal scale.
 
 ## Dependencies
-Amends spec §3 "Today view query" and ADR-free v1 behavior. The response type `TodaySchema` changes in `shared/`.
+Amends spec §3 "Today view query" (see spec Amendment A1). The response type `TodaySchema` changes in `shared/`.

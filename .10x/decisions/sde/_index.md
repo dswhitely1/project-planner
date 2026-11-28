@@ -6,3 +6,4 @@
 
 ## Active features
 - [daily-planner](daily-planner.md): what was built, deviations, tech debt
+- [today-carry-over](today-carry-over.md): carried-over group on Today (ADR-005)
