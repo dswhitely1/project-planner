@@ -47,8 +47,7 @@ A Jira-style project tracker the user can use as their daily project planner.
 - Ops: `docs/runbook.md`, `npm run backup` / `npm run restore`, startup integrity check.
 
 ## Open follow-ups (not blocking)
-- Push the repo to GitHub to activate CI (never run yet).
-- Route-level code splitting (bundle about 620 KB).
+- ~~Code splitting~~: decided against it for a localhost-only app; warning limit raised to 800 KB as a tripwire (`web/vite.config.ts`). Revisit if hosted remotely.
 - drizzle-kit's dev-only esbuild advisory (unchanged).
 
 ## Done: today-carry-over (ADR-005), 2026-11-28
