@@ -1,9 +1,8 @@
-# architect — Decisions Index
+# Principal Architect — Decisions Index
 
 ## Cross-cutting principles
-
-_None yet._
+- Layering: routes → services → repos; services own rules and transactions.
+- One shared filter-criteria schema for lists, search, and saved filters.
 
 ## Active features
-
-_None yet._
+- [daily-planner](daily-planner.md): components, data flow, failure modes; ADR-001…004

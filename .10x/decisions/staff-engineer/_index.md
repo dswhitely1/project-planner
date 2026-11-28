@@ -1,9 +1,9 @@
-# staff-engineer — Decisions Index
+# Staff Engineer — Decisions Index
 
 ## Cross-cutting principles
-
-_None yet._
+- TS strict + noUncheckedIndexedAccess; ESM; Zod at every boundary.
+- `AppError` + one error middleware; error envelope `{ error: { code, message, details? } }`.
+- TypeScript pinned to ~6.0 until typescript-eslint supports TS 7.
 
 ## Active features
-
-_None yet._
+- [daily-planner](daily-planner.md): toolchain versions, conventions, cross-cutting concerns

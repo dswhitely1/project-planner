@@ -1,8 +1,8 @@
 # Handoff
 
-**From:** CTO + PM (Phase 1)
-**To:** Principal Architect + Staff Engineer (Phase 2)
+**From:** Architect + Staff Engineer (Phase 2)
+**To:** Engineering Manager + Senior Engineer (Phase 3)
 
-Verdict: build. Stack: React/Vite/TanStack + Hono + Drizzle/better-sqlite3 + Zod, npm workspaces (shared/server/web).
-Scope and stories: `decisions/product-manager/daily-planner.md`. Full design: `specs/2026-11-28-daily-planner-design.md`.
-Architect: write ADRs for (1) the local two-tier architecture and stack, (2) SQLite + Drizzle data layer incl. FTS5 and migration backups, (3) fractional-index ranking, (4) activity log written in the same transaction.
+ADRs: 001 (local two-tier TS architecture), 002 (SQLite/Drizzle/FTS5/backups), 003 (fractional ranks), 004 (transactional activity log).
+Components and failure modes: `decisions/architect/daily-planner.md`. Toolchain and conventions: `decisions/staff-engineer/daily-planner.md` (TS pinned ~6.0.3).
+EM: break the work into tasks of ≤ half a day, ordered by dependency (foundation → data → domain modules → UI screens → search/shortcuts → e2e/CI).

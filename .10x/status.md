@@ -1,6 +1,6 @@
 # Project Status — jira-clone
 
-**Current phase:** Phase 1 — Strategy Complete
+**Current phase:** Phase 2 — Design Complete
 **Feature slug:** `daily-planner`
 **Started:** 2026-11-28
 
@@ -10,7 +10,7 @@ A Jira-style project tracker the user can use as their daily project planner.
 ## Phase checklist
 - [x] Phase 0: Brainstorming — spec written + approved
 - [x] Phase 1: Strategy
-- [ ] Phase 2: Design (ADRs)
+- [x] Phase 2: Design (ADRs)
 - [ ] Phase 3: Planning
 - [ ] Phase 4: Implementation
 - [ ] Phase 5: Verification
