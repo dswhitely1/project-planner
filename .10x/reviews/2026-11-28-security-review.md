@@ -39,3 +39,7 @@
 ## Residual risk (accepted)
 - Any local process running as the same OS user can call the API (no auth by design). Out of scope for a single-user local tool.
 - CSP allows `style-src 'unsafe-inline'` (React style attributes). Scripts remain `'self'` only.
+
+## Update (2026-11-28)
+The dev-only esbuild advisory is closed via npm `overrides` (details in `decisions/security/daily-planner.md`). `npm audit`: **0 vulnerabilities**.
+

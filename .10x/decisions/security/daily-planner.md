@@ -25,3 +25,11 @@ PASS: 2 medium and 6 low/info findings fixed (commit eb90890). No open findings.
 ## Addendum (2026-11-28): body detection regression
 The Phase 5 guard change made every real DELETE return 415. Fixed: body presence is now RFC 9112 based (Content-Length/Transfer-Encoding). CSRF posture unchanged. See `reviews/2026-11-28-incident-delete-415.md`. New rule: transport-level guards are tested against the real server (`e2e/api.spec.ts`).
 
+## Addendum (2026-11-28): dependency advisory closed
+- `drizzle-kit@0.31.11` (latest stable) declares `@esbuild-kit/esm-loader` → `@esbuild-kit/core-utils` (deprecated, merged into tsx), which pins `esbuild ~0.18.20` (GHSA-67mh-4wv8-2f99).
+- drizzle-kit's shipped code (`bin.cjs`, `api.js`) never references `@esbuild-kit`; it's a dead declared dependency.
+- **Fix:** root `package.json` `overrides: { "@esbuild-kit/core-utils": { "esbuild": ">=0.25.0" } }` (dedupes to the tree's patched esbuild).
+- **Verified:** `npm audit` 0 vulnerabilities; `npm ls` valid; clean `npm ci` OK; `drizzle-kit generate` and `check` work.
+- **Rejected:** drizzle-kit 1.0 RC (needs pre-release drizzle-orm and a new migration format) and the `audit fix --force` downgrade to drizzle-kit 0.18.
+- **Remove the override** once a stable drizzle-kit drops `@esbuild-kit`.
+

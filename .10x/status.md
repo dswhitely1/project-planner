@@ -48,7 +48,7 @@ A Jira-style project tracker the user can use as their daily project planner.
 
 ## Open follow-ups (not blocking)
 - ~~Code splitting~~: decided against it for a localhost-only app; warning limit raised to 800 KB as a tripwire (`web/vite.config.ts`). Revisit if hosted remotely.
-- drizzle-kit's dev-only esbuild advisory (unchanged).
+- ~~drizzle-kit's dev-only esbuild advisory~~: resolved 2026-11-28 via npm `overrides` (`npm audit`: 0 vulnerabilities).
 
 ## Done: today-carry-over (ADR-005), 2026-11-28
 - [x] Server: carriedOver group + tests

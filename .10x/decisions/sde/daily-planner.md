@@ -34,7 +34,7 @@
 | — | Escape inside a text field only blurs it (doesn't close the panel) | Avoids losing context while editing |
 
 ## Tech debt / follow-ups
-- `drizzle-kit` depends on an old `esbuild` (4 moderate `npm audit` findings). Dev-only tool, never served. Revisit when drizzle-kit updates.
+- ~~`drizzle-kit` → old `esbuild` (4 moderate audit findings)~~: resolved 2026-11-28 with an npm override (see security decisions). `npm audit`: 0.
 - Web bundle is about 620 KB (191 KB gzip), unsplit by decision (2026-11-28): localhost serving makes transfer irrelevant and nearly all code is needed on first paint. `chunkSizeWarningLimit: 800` acts as a tripwire for heavy new deps.
 - ~~TypeScript pinned to ~6.0.3~~: resolved by ADR-006 (TS 7 + oxlint).
 - No component tests for IssuePanel, boards, or settings; covered indirectly by e2e only.
