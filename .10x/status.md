@@ -47,10 +47,14 @@ A Jira-style project tracker the user can use as their daily project planner.
 - Ops: `docs/runbook.md`, `npm run backup` / `npm run restore`, startup integrity check.
 
 ## Open follow-ups (not blocking)
-- Today: decide whether items planned for past days should roll over (spec currently says no).
 - Push the repo to GitHub to activate CI (never run yet).
 - Route-level code splitting (bundle about 620 KB).
 - Revisit TS 7 once typescript-eslint supports it; drizzle-kit's dev-only esbuild advisory.
+
+## In progress: today-carry-over (ADR-005)
+- [ ] Server: carriedOver group + tests
+- [ ] Web: Carried over section, Do today / Move all
+- [ ] Verify: check + e2e
 
 ## Blockers
 None.

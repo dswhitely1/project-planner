@@ -6,3 +6,4 @@
 
 ## Active features
 - [daily-planner](daily-planner.md): components, data flow, failure modes; ADR-001…004
+- [today-carry-over](today-carry-over.md): Today carried-over group; ADR-005

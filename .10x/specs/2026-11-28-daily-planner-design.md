@@ -175,3 +175,7 @@ REST + JSON under `/api`. Request bodies and query strings are validated against
   4. Quick-add on Today and mark it done.
   5. Search and save a filter.
 - **Gate:** `npm run check` = `tsc -b` + ESLint + Prettier check + unit/integration + e2e. A GitHub Actions workflow runs the same.
+
+## Amendment A1 (2026-11-28): Today carry-over (ADR-005)
+Today adds a **Carried over** group: non-done issues with `planned_date < D` that aren't overdue. Precedence: Overdue > Carried over > Planned today > In progress. Sorted by planned date ascending, then priority, then rank. Per-row actions: Do today / Tomorrow. Section action: Move all to today.
+
