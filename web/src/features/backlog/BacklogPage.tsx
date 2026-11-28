@@ -18,6 +18,16 @@ import {
 import { useSelectableIssues } from '../../lib/selection';
 import { toast, toastError } from '../../lib/toast';
 
+/** Earlier of: 30 days ago, or the active sprint's start (start of day, ISO). Stable within a day. */
+function backlogDoneSince(activeStart: string | null | undefined): string {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - 30);
+  const monthAgo = d.toISOString();
+  const sprintStart = activeStart ? new Date(`${activeStart}T00:00:00`).toISOString() : monthAgo;
+  return sprintStart < monthAgo ? sprintStart : monthAgo;
+}
+
 const pts = (xs: Issue[]) => xs.reduce((s, i) => s + (i.estimate ?? 0), 0);
 
 export function BacklogPage() {
@@ -27,9 +37,15 @@ export function BacklogPage() {
   const statuses = useStatuses();
   const [projectFilter, setProjectFilter] = useState<number | ''>('');
   const [hideDone, setHideDone] = useState(true);
+  // With "Hide done", long-finished issues are filtered on the server. Done issues
+  // completed since the active sprint started (or in the last 30 days) are still
+  // fetched so sprint point totals stay right.
+  const activeStart = sprints.find((s) => s.state === 'active')?.startDate;
+  const doneSince = backlogDoneSince(activeStart);
   const { data: issues = [] } = useIssues({
     types: ['story', 'task', 'bug'],
     ...(projectFilter ? { projectIds: [projectFilter] } : {}),
+    ...(hideDone ? { doneSince } : {}),
   });
   const move = useMoveIssue();
   const [closing, setClosing] = useState<Sprint | null>(null);
@@ -175,7 +191,6 @@ export function BacklogPage() {
       {closing && (
         <CloseSprintDialog
           sprint={closing}
-          unfinished={issues.filter((i) => i.sprintId === closing.id && !isDone(i)).length}
           targets={sprints.filter((s) => s.state === 'planned')}
           onClose={() => setClosing(null)}
           onDone={refresh}
@@ -194,17 +209,26 @@ export function BacklogPage() {
 
 function CloseSprintDialog({
   sprint,
-  unfinished,
   targets,
   onClose,
   onDone,
 }: {
   sprint: Sprint;
-  unfinished: number;
   targets: Sprint[];
   onClose: () => void;
   onDone: () => void;
 }) {
+  // Counted from the server across all projects and types, independent of the
+  // backlog's filters. Mirrors the server: an issue moves if it or any of its
+  // subtasks is unfinished.
+  const { data: open, isLoading } = useIssues({
+    sprint: sprint.id,
+    statusCategories: ['todo', 'in_progress'],
+    includeArchived: true,
+  });
+  const unfinished = new Set(
+    (open ?? []).map((i) => (i.type === 'subtask' && i.parentId !== null ? i.parentId : i.id)),
+  ).size;
   const [moveTo, setMoveTo] = useState<string>(targets[0] ? String(targets[0].id) : '');
   const close = useMutation({
     mutationFn: () => api.sprints.close(sprint.id, moveTo ? Number(moveTo) : null),
@@ -218,7 +242,9 @@ function CloseSprintDialog({
   return (
     <Modal open onClose={onClose} title={`Complete ${sprint.name}`}>
       <div className="flex flex-col gap-3 text-sm">
-        {unfinished === 0 ? (
+        {isLoading ? (
+          <p className="text-slate-500">Checking unfinished work…</p>
+        ) : unfinished === 0 ? (
           <p>All issues are done. Nice work.</p>
         ) : (
           <label className="flex flex-col gap-1">
@@ -242,7 +268,11 @@ function CloseSprintDialog({
           <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn-primary" disabled={close.isPending} onClick={() => close.mutate()}>
+          <button
+            className="btn-primary"
+            disabled={close.isPending || isLoading}
+            onClick={() => close.mutate()}
+          >
             Complete sprint
           </button>
         </div>

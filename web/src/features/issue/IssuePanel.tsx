@@ -61,13 +61,20 @@ function IssueDetail({ issue, onDeleted }: { issue: Issue; onDeleted: () => void
   const qc = useQueryClient();
   const update = useUpdateIssue();
   const statuses = useStatuses();
-  const sprints = (useSprints().data ?? []).filter(
-    (s) => s.state !== 'closed' || s.id === issue.sprintId,
-  );
+  const allSprints = useSprints().data ?? [];
+  const sprints = allSprints.filter((s) => s.state !== 'closed' || s.id === issue.sprintId);
   const labels = useLabels().data ?? [];
   const project = (useProjects(true).data ?? []).find((p) => p.id === issue.projectId);
 
   const save = (patch: UpdateIssueInput) => update.mutate({ id: issue.id, patch });
+  const [convertingToSubtask, setConvertingToSubtask] = useState(false);
+  const subtaskParents = useIssues(
+    { projectIds: [issue.projectId], types: ['story', 'task', 'bug'] },
+    convertingToSubtask,
+  ).data?.filter((i) => i.id !== issue.id);
+  const currentSprint = allSprints.find((s) => s.id === issue.sprintId);
+  const lockedInClosedSprint =
+    currentSprint?.state === 'closed' && statuses.byId.get(issue.statusId)?.category === 'done';
   const parentTypes = PARENT_TYPES[issue.type];
   const parentCandidates = useIssues(
     {
@@ -127,8 +134,20 @@ function IssueDetail({ issue, onDeleted }: { issue: Issue; onDeleted: () => void
         <Field label="Type">
           <select
             className="input"
-            value={issue.type}
-            onChange={(e) => save({ type: e.target.value as IssueType })}
+            value={convertingToSubtask ? 'subtask' : issue.type}
+            onChange={(e) => {
+              const next = e.target.value as IssueType;
+              if (next === 'subtask') {
+                // A subtask needs a story/task/bug parent: pick one first.
+                setConvertingToSubtask(true);
+                return;
+              }
+              setConvertingToSubtask(false);
+              // Epics are top-level; an ex-subtask's parent (story/task/bug) isn't
+              // a valid parent for its new type. Clear the parent in the same patch.
+              const clearParent = next === 'epic' || issue.type === 'subtask';
+              save(clearParent ? { type: next, parentId: null } : { type: next });
+            }}
           >
             {ISSUE_TYPES.map((t) => (
               <option key={t} value={t}>
@@ -137,6 +156,32 @@ function IssueDetail({ issue, onDeleted }: { issue: Issue; onDeleted: () => void
             ))}
           </select>
         </Field>
+        {convertingToSubtask && (
+          <Field label="Subtask of">
+            <div className="flex gap-1">
+              <select
+                aria-label="New parent"
+                className="input flex-1"
+                defaultValue=""
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  setConvertingToSubtask(false);
+                  save({ type: 'subtask', parentId: Number(e.target.value) });
+                }}
+              >
+                <option value="">Choose a parent…</option>
+                {subtaskParents?.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.key} {p.title}
+                  </option>
+                ))}
+              </select>
+              <button className="btn" type="button" onClick={() => setConvertingToSubtask(false)}>
+                Cancel
+              </button>
+            </div>
+          </Field>
+        )}
         <Field label="Priority">
           <div className="flex items-center gap-2">
             <PriorityIcon priority={issue.priority} />
@@ -189,8 +234,14 @@ function IssueDetail({ issue, onDeleted }: { issue: Issue; onDeleted: () => void
           <select
             className="input"
             value={issue.sprintId ?? ''}
-            disabled={issue.type === 'subtask'}
-            title={issue.type === 'subtask' ? 'Subtasks follow their parent’s sprint' : undefined}
+            disabled={issue.type === 'subtask' || lockedInClosedSprint}
+            title={
+              issue.type === 'subtask'
+                ? 'Subtasks follow their parent’s sprint'
+                : lockedInClosedSprint
+                  ? 'Done issues stay in their closed sprint’s record'
+                  : undefined
+            }
             onChange={(e) => save({ sprintId: e.target.value ? Number(e.target.value) : null })}
           >
             <option value="">Backlog</option>

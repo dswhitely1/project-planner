@@ -185,8 +185,14 @@ export function create(db: Db, rawInput: CreateIssueInput): Issue {
         throw conflict('subtask_sprint_locked', 'A subtask always shares its parent’s sprint');
       }
       sprintId = inherited;
-    } else {
-      assertSprintOpen(tx, sprintId);
+    }
+    if (sprintRow(tx, sprintId)?.state === 'closed') {
+      throw conflict(
+        'sprint_closed',
+        input.type === 'subtask'
+          ? 'The parent issue is in a closed sprint; move it to an open sprint or the backlog first'
+          : 'Cannot add issues to a closed sprint',
+      );
     }
 
     const { seq, key } = projectService.reserveSeq(tx, project.id);
@@ -265,7 +271,6 @@ export function applyPatch(
     sprintId = parent!.sprintId;
   } else if (patch.sprintId !== undefined) {
     sprintId = patch.sprintId;
-    if (sprintId !== before.sprintId) assertSprintOpen(tx, sprintId);
   }
 
   // Status + completion (rule 4).
@@ -277,6 +282,18 @@ export function applyPatch(
     statusId = next.id;
     if (next.category === 'done' && prev.category !== 'done') completedAt = nowIso();
     if (next.category !== 'done') completedAt = null;
+  }
+
+  // Closed sprints are read-only (rule 6): nothing joins them, and done work
+  // never leaves them. Unfinished issues may leave so they can be rescheduled.
+  if (sprintId !== before.sprintId) {
+    assertSprintOpen(tx, sprintId);
+    if (sprintRow(tx, before.sprintId)?.state === 'closed') {
+      const doneAfter = statusService.get(tx, statusId).category === 'done';
+      if (doneAfter) {
+        throw conflict('sprint_closed', 'Done issues stay in their closed sprint’s record');
+      }
+    }
   }
 
   const now = nowIso();

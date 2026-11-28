@@ -54,16 +54,31 @@ export function start(db: Db, id: number): Sprint {
   });
 }
 
-/** Unfinished top-level (non-subtask) issues of a sprint. Subtasks follow their parents. */
+/**
+ * Non-subtask issues of a sprint that are unfinished: the issue itself is not
+ * done, or any of its subtasks is not done. Subtasks always follow their parent
+ * (rule 3), so moving the parent carries all of its subtasks with it.
+ */
 function unfinishedParents(tx: DbOrTx, sprintId: number) {
-  return tx
-    .select({ id: issues.id })
+  const rows = tx
+    .select({
+      id: issues.id,
+      parentId: issues.parentId,
+      type: issues.type,
+      category: statuses.category,
+    })
     .from(issues)
     .innerJoin(statuses, eq(statuses.id, issues.statusId))
-    .where(
-      and(eq(issues.sprintId, sprintId), ne(statuses.category, 'done'), ne(issues.type, 'subtask')),
-    )
+    .where(eq(issues.sprintId, sprintId))
     .all();
+  const ids = new Set<number>();
+  for (const r of rows) {
+    if (r.category === 'done') continue;
+    if (r.type === 'subtask') {
+      if (r.parentId !== null) ids.add(r.parentId);
+    } else ids.add(r.id);
+  }
+  return [...ids].map((id) => ({ id }));
 }
 
 export function close(

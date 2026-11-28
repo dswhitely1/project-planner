@@ -21,7 +21,9 @@ export const IssueCriteriaSchema = z
     plannedFrom: zLocalDate.optional(),
     plannedTo: zLocalDate.optional(),
     includeArchived: z.boolean().optional(),
-    limit: z.number().int().min(1).max(1000).optional(),
+    /** ISO timestamp: done issues are included only if completed on/after it. */
+    doneSince: z.iso.datetime().optional(),
+    limit: z.number().int().min(1).max(5000).optional(),
   })
   .strict();
 export type IssueCriteria = z.infer<typeof IssueCriteriaSchema>;

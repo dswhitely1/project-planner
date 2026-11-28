@@ -65,14 +65,17 @@ export function TodayPage() {
       onChange={() => markDone(i)}
     />
   );
-  const tomorrow = (i: Issue) => (
-    <button
-      className="invisible text-xs text-slate-500 group-hover:visible hover:underline"
-      onClick={() => update.mutate({ id: i.id, patch: { plannedDate: addDays(date, 1) } })}
-    >
-      Tomorrow →
-    </button>
-  );
+  // Only offered when it would actually move the item off Today: issues due
+  // today or earlier stay here by their due date regardless of planned date.
+  const tomorrow = (i: Issue) =>
+    i.dueDate !== null && i.dueDate <= date ? null : (
+      <button
+        className="invisible text-xs text-slate-500 group-hover:visible hover:underline"
+        onClick={() => update.mutate({ id: i.id, patch: { plannedDate: addDays(date, 1) } })}
+      >
+        Tomorrow →
+      </button>
+    );
 
   const pretty = new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
     weekday: 'long',

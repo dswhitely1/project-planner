@@ -41,6 +41,29 @@ function Harness({ onValue }: { onValue: (c: IssueCriteria) => void }) {
       ]}
       labels={[]}
       sprints={[]}
+      epics={[
+        {
+          id: 9,
+          projectId: 1,
+          seq: 1,
+          key: 'HOME-1',
+          type: 'epic',
+          title: 'Big thing',
+          description: '',
+          statusId: 1,
+          priority: 'medium',
+          parentId: null,
+          sprintId: null,
+          dueDate: null,
+          plannedDate: null,
+          estimate: null,
+          rank: 'a0',
+          completedAt: null,
+          createdAt: '',
+          updatedAt: '',
+          labelIds: [],
+        },
+      ]}
     />
   );
 }
@@ -62,5 +85,9 @@ describe('FilterBuilder', () => {
     expect(screen.getByRole('button', { name: 'bug' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'bug' }));
     expect(last).not.toHaveProperty('types');
+    await userEvent.selectOptions(screen.getByLabelText('Epic'), '9');
+    expect(last).toMatchObject({ epicId: 9 });
+    await userEvent.selectOptions(screen.getByLabelText('Epic'), '');
+    expect(last).not.toHaveProperty('epicId');
   });
 });

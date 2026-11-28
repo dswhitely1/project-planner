@@ -1,4 +1,5 @@
 import {
+  type Issue,
   ISSUE_TYPES,
   PRIORITIES,
   STATUS_CATEGORIES,
@@ -76,12 +77,14 @@ export function FilterBuilder({
   projects,
   labels,
   sprints,
+  epics = [],
 }: {
   value: IssueCriteria;
   onChange: (c: IssueCriteria) => void;
   projects: Project[];
   labels: Label[];
   sprints: Sprint[];
+  epics?: Issue[];
 }) {
   const sprintValue = value.sprint === undefined ? '' : String(value.sprint);
   return (
@@ -142,6 +145,28 @@ export function FilterBuilder({
             {sprints.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-1">
+          <span className="text-xs font-semibold text-slate-500 uppercase">Epic</span>
+          <select
+            aria-label="Epic"
+            className="input max-w-56"
+            value={value.epicId ?? ''}
+            onChange={(e) =>
+              onChange(setScalar(value, 'epicId', e.target.value ? Number(e.target.value) : ''))
+            }
+          >
+            <option value="">Any</option>
+            {/* Keep a saved filter's epic visible even if it isn't in the list. */}
+            {value.epicId !== undefined && !epics.some((ep) => ep.id === value.epicId) && (
+              <option value={value.epicId}>Epic #{value.epicId}</option>
+            )}
+            {epics.map((ep) => (
+              <option key={ep.id} value={ep.id}>
+                {ep.key} {ep.title}
               </option>
             ))}
           </select>

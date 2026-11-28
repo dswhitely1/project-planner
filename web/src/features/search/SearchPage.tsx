@@ -4,7 +4,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { IssueRow } from '../../components/IssueRow';
 import { api } from '../../lib/api';
-import { keys, useFilters, useLabels, useProjects, useSprints } from '../../lib/queries';
+import { keys, useFilters, useIssues, useLabels, useProjects, useSprints } from '../../lib/queries';
 import { useSelectableIssues } from '../../lib/selection';
 import { toast, toastError } from '../../lib/toast';
 import { FilterBuilder } from './FilterBuilder';
@@ -51,6 +51,7 @@ function SearchView({
   const projects = useProjects(true).data ?? [];
   const labels = useLabels().data ?? [];
   const sprints = useSprints().data ?? [];
+  const epics = useIssues({ types: ['epic'], includeArchived: true }).data ?? [];
   const [text, setText] = useState(initialText);
   const [criteria, setCriteria] = useState<IssueCriteria>(() => {
     if (!saved) return {};
@@ -186,6 +187,7 @@ function SearchView({
           projects={projects}
           labels={labels}
           sprints={sprints}
+          epics={epics}
         />
       </div>
       <p className="mb-1 text-xs text-slate-500">

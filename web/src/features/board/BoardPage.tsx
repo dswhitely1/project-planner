@@ -18,8 +18,13 @@ import {
 } from './BoardFilters';
 
 const DONE_WINDOW_DAYS = 14;
-const recentlyDone = (i: Issue) =>
-  !i.completedAt || Date.now() - new Date(i.completedAt).getTime() < DONE_WINDOW_DAYS * 86_400_000;
+/** Start of the day DONE_WINDOW_DAYS ago, as ISO (stable within a day, so it's cache-friendly). */
+const doneWindowStart = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - DONE_WINDOW_DAYS);
+  return d.toISOString();
+};
 
 function ColumnHeader({ name, count, points }: { name: string; count: number; points: number }) {
   return (
@@ -45,14 +50,29 @@ export function ProjectBoardPage() {
     retry: false,
   });
   const statuses = useStatuses();
-  const { data: issues = [] } = useIssues(
-    { projectIds: project ? [project.id] : [], includeArchived: true },
+  const [showAllDone, setShowAllDone] = useState(false);
+  const [doneSince] = useState(doneWindowStart);
+  // Old done issues are filtered on the server so long-lived projects stay fast.
+  const { data: cards = [] } = useIssues(
+    {
+      projectIds: project ? [project.id] : [],
+      includeArchived: true,
+      ...(showAllDone ? {} : { doneSince }),
+    },
     !!project,
   );
+  // Epics are fetched separately so swimlanes/filters work even for long-done epics.
+  const { data: epicList = [] } = useIssues(
+    { projectIds: project ? [project.id] : [], includeArchived: true, types: ['epic'] },
+    !!project,
+  );
+  const issues = useMemo(() => {
+    const seen = new Set(cards.map((i) => i.id));
+    return [...cards, ...epicList.filter((e) => !seen.has(e.id))];
+  }, [cards, epicList]);
   const move = useMoveIssue();
   const [filters, setFilters] = useState<BoardFilterState>(EMPTY_FILTERS);
   const [lanes, setLanes] = useState(false);
-  const [showAllDone, setShowAllDone] = useState(false);
 
   useEffect(() => {
     if (project) lastProjectId.set(project.id);
@@ -71,10 +91,8 @@ export function ProjectBoardPage() {
         issues.filter((i) => i.type !== 'epic'),
         filters,
         byId,
-      ).filter(
-        (i) => showAllDone || statuses.byId.get(i.statusId)?.category !== 'done' || recentlyDone(i),
       ),
-    [issues, filters, byId, showAllDone, statuses.byId],
+    [issues, filters, byId],
   );
   const ordered = useMemo(
     () => cols.flatMap((s) => visible.filter((i) => i.statusId === s.id)),

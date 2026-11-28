@@ -76,6 +76,18 @@ export function criteriaWhere(c: IssueCriteria): SQL | undefined {
   if (c.dueTo) conds.push(lte(issues.dueDate, c.dueTo));
   if (c.plannedFrom) conds.push(gte(issues.plannedDate, c.plannedFrom));
   if (c.plannedTo) conds.push(lte(issues.plannedDate, c.plannedTo));
+  if (c.doneSince) {
+    // Done issues only if completed on/after doneSince; non-done issues always.
+    conds.push(
+      or(
+        inArray(
+          issues.statusId,
+          sql`(select ${statuses.id} from ${statuses} where ${statuses.category} != 'done')`,
+        ),
+        gte(issues.completedAt, c.doneSince),
+      ),
+    );
+  }
   if (c.text) {
     const q = toFtsQuery(c.text);
     if (q) {
@@ -94,7 +106,6 @@ export function listIssues(db: DbOrTx, criteria: IssueCriteria): Issue[] {
     .from(issues)
     .where(criteriaWhere(criteria))
     .orderBy(asc(issues.rank), asc(issues.id))
-    .limit(criteria.limit ?? 500)
     .all();
-  return hydrate(db, rows);
+  return hydrate(db, criteria.limit ? rows.slice(0, criteria.limit) : rows);
 }
