@@ -1,6 +1,7 @@
 # Project Status — jira-clone
 
-**Current phase:** Phase 0 — Brainstorming (in progress)
+**Current phase:** Phase 0 — Brainstorming (spec written, awaiting user review)
+**Feature slug:** `daily-planner`
 **Started:** 2026-11-28
 
 ## Goal
