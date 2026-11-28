@@ -64,6 +64,27 @@ describe('today view', () => {
     expect(titles(r.overdue)).toEqual(['late1', 'late2']);
   });
 
+  it('carries over unfinished issues planned for earlier days (ADR-005)', async () => {
+    mk('yesterday', { plannedDate: '2026-12-31' }); // across a year boundary
+    mk('last-week', { plannedDate: '2026-12-25' });
+    mk('done-yesterday', { plannedDate: '2026-12-31', statusId: sts[2]!.id });
+    mk('slipped-and-overdue', { plannedDate: '2026-12-20', dueDate: '2026-12-30' });
+    mk('slipped-due-today', { plannedDate: '2026-12-30', dueDate: D });
+    mk('planned-today', { plannedDate: D });
+    const r = await today();
+    expect(titles(r.carriedOver)).toEqual(['last-week', 'slipped-due-today', 'yesterday']);
+    expect(titles(r.overdue)).toEqual(['slipped-and-overdue']);
+    expect(titles(r.today)).toEqual(['planned-today']);
+  });
+
+  it('carried-over issues in progress in the active sprint appear once, as carried over', async () => {
+    const active = t.db.insert(sprints).values({ name: 'a', state: 'active' }).returning().get();
+    mk('slipped-doing', { plannedDate: '2026-12-31', statusId: sts[1]!.id, sprintId: active.id });
+    const r = await today();
+    expect(titles(r.carriedOver)).toEqual(['slipped-doing']);
+    expect(r.inProgress).toEqual([]);
+  });
+
   it('excludes archived projects', async () => {
     mk('planned', { plannedDate: D });
     await t.call('POST', `/projects/${p.id}/archive`);

@@ -36,7 +36,7 @@ export function TodayPage() {
     projectId ?? projects.find((p) => p.id === lastProjectId.get())?.id ?? projects[0]?.id ?? null;
 
   const all = useMemo(
-    () => (data ? [...data.overdue, ...data.today, ...data.inProgress] : []),
+    () => (data ? [...data.overdue, ...data.carriedOver, ...data.today, ...data.inProgress] : []),
     [data],
   );
   useSelectableIssues(all);
@@ -76,6 +76,26 @@ export function TodayPage() {
         Tomorrow →
       </button>
     );
+
+  const [movingAll, setMovingAll] = useState(false);
+  const moveAllToToday = async (items: Issue[]) => {
+    setMovingAll(true);
+    try {
+      for (const i of items) {
+        await update.mutateAsync({ id: i.id, patch: { plannedDate: date } });
+      }
+    } catch {
+      // useUpdateIssue already toasts and refetches.
+    } finally {
+      setMovingAll(false);
+    }
+  };
+  const plannedLabel = (d: string) =>
+    new Date(`${d}T12:00:00`).toLocaleDateString(undefined, {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
 
   const pretty = new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
     weekday: 'long',
@@ -131,6 +151,37 @@ export function TodayPage() {
             extra={tomorrow}
           />
           <Section
+            title="Carried over"
+            tone="text-amber-600"
+            issues={data.carriedOver}
+            actions={actions}
+            meta={(i) => (
+              <span className="text-xs text-amber-600" title={`Planned for ${i.plannedDate}`}>
+                planned {plannedLabel(i.plannedDate!)}
+              </span>
+            )}
+            extra={(i) => (
+              <>
+                <button
+                  className="invisible text-xs text-indigo-600 group-hover:visible hover:underline"
+                  onClick={() => update.mutate({ id: i.id, patch: { plannedDate: date } })}
+                >
+                  Do today
+                </button>
+                {tomorrow(i)}
+              </>
+            )}
+            headerAction={
+              <button
+                className="text-xs font-normal text-indigo-600 normal-case hover:underline disabled:opacity-50"
+                disabled={movingAll}
+                onClick={() => void moveAllToToday(data.carriedOver)}
+              >
+                Move all to today
+              </button>
+            }
+          />
+          <Section
             title="Planned for today"
             issues={data.today}
             actions={actions}
@@ -157,8 +208,10 @@ function Section({
   extra,
   tone,
   empty,
+  headerAction,
 }: {
   title: string;
+  headerAction?: React.ReactNode;
   issues: Issue[];
   actions: (i: Issue) => React.ReactNode;
   meta?: (i: Issue) => React.ReactNode;
@@ -171,6 +224,7 @@ function Section({
     <section aria-label={title}>
       <h2 className={`mb-1 text-sm font-semibold uppercase ${tone ?? 'text-slate-500'}`}>
         {title} <span className="font-normal">({issues.length})</span>
+        {headerAction && issues.length > 1 && <span className="ml-3">{headerAction}</span>}
       </h2>
       <div className="rounded-md border border-slate-200 dark:border-slate-800">
         {issues.length === 0 && <p className="p-3 text-sm text-slate-400">{empty}</p>}

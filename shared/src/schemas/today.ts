@@ -4,6 +4,8 @@ import { IssueSchema } from './issue';
 export const TodaySchema = z.object({
   date: z.string(),
   overdue: z.array(IssueSchema),
+  /** Unfinished, planned for an earlier day, not overdue (ADR-005). */
+  carriedOver: z.array(IssueSchema),
   today: z.array(IssueSchema),
   inProgress: z.array(IssueSchema),
 });

@@ -11,7 +11,7 @@ const byPriorityThenRank = (a: Issue, b: Issue) =>
 
 /**
  * Today view for local date D. Each issue appears in exactly one group,
- * with precedence overdue > today > inProgress.
+ * with precedence overdue > carriedOver > today > inProgress (ADR-005).
  */
 export function getToday(db: DbOrTx, date: string): Today {
   const base = and(
@@ -21,6 +21,7 @@ export function getToday(db: DbOrTx, date: string): Today {
       lt(issues.dueDate, date),
       eq(issues.dueDate, date),
       eq(issues.plannedDate, date),
+      lt(issues.plannedDate, date),
       and(
         eq(statuses.category, 'in_progress'),
         inArray(
@@ -41,14 +42,22 @@ export function getToday(db: DbOrTx, date: string): Today {
     db,
     rows.map((r) => r.issue),
   );
-  const out: Today = { date, overdue: [], today: [], inProgress: [] };
+  const out: Today = { date, overdue: [], carriedOver: [], today: [], inProgress: [] };
   for (const i of all) {
     if (i.dueDate !== null && i.dueDate < date) out.overdue.push(i);
+    else if (i.plannedDate !== null && i.plannedDate < date) out.carriedOver.push(i);
     else if (i.plannedDate === date || i.dueDate === date) out.today.push(i);
     else out.inProgress.push(i);
   }
   out.overdue.sort((a, b) =>
     a.dueDate! < b.dueDate! ? -1 : a.dueDate! > b.dueDate! ? 1 : byPriorityThenRank(a, b),
+  );
+  out.carriedOver.sort((a, b) =>
+    a.plannedDate! < b.plannedDate!
+      ? -1
+      : a.plannedDate! > b.plannedDate!
+        ? 1
+        : byPriorityThenRank(a, b),
   );
   out.today.sort(byPriorityThenRank);
   out.inProgress.sort(byPriorityThenRank);

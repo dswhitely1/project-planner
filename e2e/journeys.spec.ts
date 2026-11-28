@@ -177,3 +177,34 @@ test('5. search and save a filter', async ({ page, request }) => {
   await expect(page.getByLabel('Search text')).toHaveValue('squeak');
   await expect(page.getByText('1 result')).toBeVisible();
 });
+
+test('4b. unfinished work planned for earlier days carries over to Today (ADR-005)', async ({
+  page,
+  request,
+}) => {
+  const key = uniqueKey('CO');
+  const p = await apiProject(request, key);
+  const d = new Date();
+  d.setDate(d.getDate() - 2);
+  const twoDaysAgo = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  await apiIssue(request, { projectId: p.id, title: `${key} slipped A`, plannedDate: twoDaysAgo });
+  await apiIssue(request, { projectId: p.id, title: `${key} slipped B`, plannedDate: twoDaysAgo });
+  await apiIssue(request, { projectId: p.id, title: `${key} slipped C`, plannedDate: twoDaysAgo });
+
+  await page.goto('/today');
+  const carried = page.getByRole('region', { name: 'Carried over' });
+  const planned = page.getByRole('region', { name: 'Planned for today' });
+  await expect(carried.getByText(`${key} slipped A`)).toBeVisible();
+
+  // Per-row "Do today" (revealed on hover).
+  const rowA = carried.locator('[data-issue-id]', { hasText: `${key} slipped A` });
+  await rowA.hover();
+  await rowA.getByRole('button', { name: 'Do today' }).click();
+  await expect(planned.getByText(`${key} slipped A`)).toBeVisible();
+
+  // Section action moves the rest (other tests' leftovers may be carried too).
+  await carried.getByRole('button', { name: 'Move all to today' }).click();
+  await expect(planned.getByText(`${key} slipped B`)).toBeVisible();
+  await expect(planned.getByText(`${key} slipped C`)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Carried over' })).toHaveCount(0);
+});
