@@ -22,9 +22,12 @@ npm run dev
 
 - Everything lives in `~/.jira-clone/planner.db` (SQLite). Set `PLANNER_DATA_DIR` to put it somewhere else.
 - Before applying a schema migration, the server backs up the database to `~/.jira-clone/backups/` and keeps the 5 most recent copies.
-- `npm run backup` takes a manual backup at any time.
+- `npm run backup` takes a manual backup at any time. `npm run restore -- <backup.db>` restores one; stop the planner first.
+- The data directory is private to your user (0700).
 - Server logs go to `~/.jira-clone/logs/server.log`, rotated at 5 MB.
 - `PORT` changes the port (default `4317`).
+
+Upgrades, rollbacks, and what to do if it won't start are in [docs/runbook.md](docs/runbook.md).
 
 ## Keyboard shortcuts
 

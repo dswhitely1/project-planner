@@ -29,6 +29,10 @@ try {
   opened = await openDatabase(config.dataDir);
 } catch (err) {
   logger.error('Failed to open or migrate database', err);
+  logger.error(
+    `If the database is damaged, restore a backup from ${path.join(config.dataDir, 'backups')} ` +
+      'with: npm run restore -- <file>  (see docs/runbook.md)',
+  );
   process.exit(1);
 }
 if (opened.backupPath) logger.info(`Pre-migration backup written to ${opened.backupPath}`);

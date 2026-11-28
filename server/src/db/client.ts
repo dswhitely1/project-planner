@@ -70,6 +70,16 @@ export async function openDatabase(dataDir: string, keepBackups = 5): Promise<Op
   const file = path.join(dataDir, 'planner.db');
   const existed = fs.existsSync(file);
   const sqlite = openSqlite(file);
+  if (existed) {
+    const row = sqlite.prepare('PRAGMA quick_check').get() as { quick_check: string };
+    if (row.quick_check !== 'ok') {
+      sqlite.close();
+      throw new Error(
+        `Database failed integrity check (${row.quick_check}). ` +
+          `Restore a backup from ${path.join(dataDir, 'backups')} with: npm run restore -- <file>`,
+      );
+    }
+  }
   let backupPath: string | null = null;
   if (existed && pendingMigrationCount(sqlite) > 0) {
     backupPath = await backupDatabase(sqlite, dataDir, keepBackups);

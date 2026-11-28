@@ -46,6 +46,12 @@ describe('database', () => {
     again.db.$client.close();
   });
 
+  it('refuses to open a corrupted database', async () => {
+    const dir = tmpDir();
+    fs.writeFileSync(path.join(dir, 'planner.db'), Buffer.alloc(8192, 7));
+    await expect(openDatabase(dir)).rejects.toThrow();
+  });
+
   it('keeps only the newest N backups', async () => {
     const dir = tmpDir();
     const sqlite = openSqlite(path.join(dir, 'planner.db'));

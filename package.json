@@ -15,6 +15,7 @@
     "build": "npm run build -w web && npm run build -w server",
     "start": "npm run start -w server",
     "backup": "npm run backup -w server",
+    "restore": "npm run restore -w server --",
     "typecheck": "tsc -p shared && tsc -p server && tsc -p web && tsc -p e2e",
     "lint": "eslint .",
     "format": "prettier --write .",
