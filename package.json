@@ -17,7 +17,7 @@
     "backup": "npm run backup -w server",
     "restore": "npm run restore -w server --",
     "typecheck": "tsc -p shared && tsc -p server && tsc -p web && tsc -p e2e",
-    "lint": "eslint .",
+    "lint": "oxlint --type-aware --deny-warnings",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
@@ -25,15 +25,12 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run test:e2e"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.0",
     "@playwright/test": "^1.65.1",
     "concurrently": "^10.0.7",
-    "eslint": "^10.16.0",
-    "eslint-plugin-react-hooks": "^7.0.0",
-    "globals": "^17.0.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "prettier": "^3.10.1",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.74.0",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }
 }

@@ -30,19 +30,17 @@ describe('QA-1: lists are not silently capped', () => {
   });
 
   it('doneSince keeps open issues and only recently completed done ones', async () => {
-    const open = mk({ title: 'open' });
+    mk({ title: 'open' });
     const done = mk({ title: 'done', statusId: sts[DONE]!.id });
     t.db.$client
       .prepare('UPDATE issues SET completed_at = ? WHERE id = ?')
       .run('2020-01-01T00:00:00.000Z', done.id);
-    const recent = mk({ title: 'recent', statusId: sts[DONE]!.id });
+    mk({ title: 'recent', statusId: sts[DONE]!.id });
     const titles = (c: IssueCriteria) =>
       listIssues(t.db, c)
         .map((i) => i.title)
-        .sort();
+        .sort((x, y) => x.localeCompare(y));
     expect(titles({ doneSince: '2026-01-01T00:00:00.000Z' })).toEqual(['open', 'recent']);
-    void open;
-    void recent;
   });
 });
 

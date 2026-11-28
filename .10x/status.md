@@ -49,12 +49,15 @@ A Jira-style project tracker the user can use as their daily project planner.
 ## Open follow-ups (not blocking)
 - Push the repo to GitHub to activate CI (never run yet).
 - Route-level code splitting (bundle about 620 KB).
-- Revisit TS 7 once typescript-eslint supports it; drizzle-kit's dev-only esbuild advisory.
+- drizzle-kit's dev-only esbuild advisory (unchanged).
 
 ## Done: today-carry-over (ADR-005), 2026-11-28
 - [x] Server: carriedOver group + tests
 - [x] Web: Carried over section, Do today / Move all
 - [x] Verify: `npm run check` PASS (110 unit/integration, 7 e2e)
+
+## Done: tooling migration (ADR-006), 2026-11-28
+- [x] TypeScript 7 + oxlint/tsgolint; `npm run check` PASS (110 + 7 e2e)
 
 ## Blockers
 None.

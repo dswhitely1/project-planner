@@ -355,8 +355,9 @@ export function applyPatch(
     });
   }
   if (patch.labelIds) {
-    const a = [...beforeLabels].sort().join(',');
-    const b = [...new Set(patch.labelIds)].sort().join(',');
+    const byId = (x: number, y: number) => x - y;
+    const a = [...beforeLabels].sort(byId).join(',');
+    const b = [...new Set(patch.labelIds)].sort(byId).join(',');
     if (a !== b)
       changes.push({
         field: 'labels',

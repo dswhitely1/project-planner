@@ -242,7 +242,10 @@ describe('move', () => {
     expect(res.body).toMatchObject({ statusId: sts[DONE]!.id, sprintId: s.id });
     expect(res.body.completedAt).not.toBeNull();
     const moved = (await activityOf(i.id)).filter((a) => a.kind === 'moved');
-    expect(moved.map((a) => a.field).sort()).toEqual(['sprint', 'status']);
+    expect(moved.map((a) => a.field ?? '').sort((x, y) => x.localeCompare(y))).toEqual([
+      'sprint',
+      'status',
+    ]);
   });
 
   it('rolls back entirely on a rule violation', async () => {

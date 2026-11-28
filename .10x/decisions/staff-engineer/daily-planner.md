@@ -4,10 +4,10 @@
 
 ## Toolchain (verified 2026-11-28)
 - Node 24, npm 11 workspaces.
-- **TypeScript pinned to ~6.0.3.** TS 7.0 is latest, but typescript-eslint 8.74 supports only `<6.1.0`. Revisit when typescript-eslint adds TS 7 support.
+- ~~TypeScript pinned to ~6.0.3~~. **Superseded by ADR-006 (2026-11-28):** TypeScript 7 (native `tsc`) + oxlint with oxlint-tsgolint for type-aware lint.
 - Hono 4, @hono/node-server 2, Drizzle ORM 0.45 + drizzle-kit 0.31, better-sqlite3 13, Zod 4.
 - React 19, Vite 8, TanStack Router 1 + Query 5, @dnd-kit/core 6 + sortable 10, Tailwind 4, Radix primitives.
-- Vitest 5, Testing Library, Playwright 1.65, ESLint 10 + typescript-eslint, Prettier.
+- Vitest 5, Testing Library, Playwright 1.65, oxlint 1.95 + oxlint-tsgolint 7 (`.oxlintrc.json`), Prettier.
 
 ## Conventions
 - `strict: true`, `noUncheckedIndexedAccess: true`. ESM everywhere (`"type": "module"`).

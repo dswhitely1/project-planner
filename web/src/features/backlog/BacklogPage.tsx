@@ -51,11 +51,11 @@ export function BacklogPage() {
   const [closing, setClosing] = useState<Sprint | null>(null);
   const [editing, setEditing] = useState<Sprint | 'new' | null>(null);
 
-  const isDone = (i: Issue) => statuses.byId.get(i.statusId)?.category === 'done';
+  const statusById = statuses.byId;
+  const isDone = (i: Issue) => statusById.get(i.statusId)?.category === 'done';
   const visible = useMemo(
-    () => issues.filter((i) => !hideDone || !isDone(i)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [issues, hideDone, statuses.byId],
+    () => issues.filter((i) => !hideDone || statusById.get(i.statusId)?.category !== 'done'),
+    [issues, hideDone, statusById],
   );
 
   const refresh = () => {

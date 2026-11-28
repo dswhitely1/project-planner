@@ -63,14 +63,13 @@ describe('sprint lifecycle', () => {
 
   it('lists active, then planned, then closed', async () => {
     const a = await newSprint('a');
-    const b = await newSprint('b');
+    await newSprint('b');
     const c = await newSprint('c');
     await t.call('POST', `/sprints/${a.id}/start`);
     await t.call('POST', `/sprints/${a.id}/close`, { moveTo: null });
     await t.call('POST', `/sprints/${c.id}/start`);
     const list = (await t.call<Sprint[]>('GET', '/sprints')).body;
     expect(list.map((s) => s.name)).toEqual(['c', 'b', 'a']);
-    void b;
   });
 });
 

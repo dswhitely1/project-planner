@@ -36,6 +36,6 @@
 ## Tech debt / follow-ups
 - `drizzle-kit` depends on an old `esbuild` (4 moderate `npm audit` findings). Dev-only tool, never served. Revisit when drizzle-kit updates.
 - Web bundle is about 619 KB unsplit (Vite warns). Fine for localhost; route-level code splitting would fix it.
-- TypeScript pinned to ~6.0.3 until typescript-eslint supports TS 7.
+- ~~TypeScript pinned to ~6.0.3~~: resolved by ADR-006 (TS 7 + oxlint).
 - No component tests for IssuePanel, boards, or settings; covered indirectly by e2e only.
 - **Product follow-up:** per spec, Today shows `planned_date = today` only. Items planned for a past day and not done drop off Today (they don't roll over). Consider an "Unfinished from earlier" group.
