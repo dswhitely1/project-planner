@@ -1,0 +1,190 @@
+import { addDays, type Issue } from '@planner/shared';
+import { useEffect, useMemo, useState } from 'react';
+import { IssueRow } from '../../components/IssueRow';
+import { lastProjectId } from '../../lib/prefs';
+import {
+  todayLocal,
+  useCreateIssue,
+  useMarkDone,
+  useProjects,
+  useToday,
+  useUpdateIssue,
+} from '../../lib/queries';
+import { useSelectableIssues } from '../../lib/selection';
+
+/** Re-renders when the local date changes (e.g. the tab stays open past midnight). */
+function useLocalDate() {
+  const [date, setDate] = useState(todayLocal);
+  useEffect(() => {
+    const t = setInterval(() => setDate(todayLocal()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return date;
+}
+
+export function TodayPage() {
+  const date = useLocalDate();
+  const { data, isLoading } = useToday(date);
+  const projects = useProjects().data ?? [];
+  const create = useCreateIssue();
+  const update = useUpdateIssue();
+  const markDone = useMarkDone();
+  const [title, setTitle] = useState('');
+  const [projectId, setProjectId] = useState<number | null>(null);
+
+  const effectiveProjectId =
+    projectId ?? projects.find((p) => p.id === lastProjectId.get())?.id ?? projects[0]?.id ?? null;
+
+  const all = useMemo(
+    () => (data ? [...data.overdue, ...data.today, ...data.inProgress] : []),
+    [data],
+  );
+  useSelectableIssues(all);
+
+  const quickAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !effectiveProjectId) return;
+    create.mutate(
+      { projectId: effectiveProjectId, title: title.trim(), plannedDate: date },
+      {
+        onSuccess: () => {
+          lastProjectId.set(effectiveProjectId);
+          setTitle('');
+        },
+      },
+    );
+  };
+
+  const actions = (i: Issue) => (
+    <input
+      type="checkbox"
+      aria-label={`Mark ${i.key} done`}
+      title="Mark done (.)"
+      className="h-4 w-4"
+      checked={false}
+      onChange={() => markDone(i)}
+    />
+  );
+  const tomorrow = (i: Issue) => (
+    <button
+      className="invisible text-xs text-slate-500 group-hover:visible hover:underline"
+      onClick={() => update.mutate({ id: i.id, patch: { plannedDate: addDays(date, 1) } })}
+    >
+      Tomorrow →
+    </button>
+  );
+
+  const pretty = new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  return (
+    <div className="mx-auto max-w-4xl p-6">
+      <h1 className="text-2xl font-bold">Today</h1>
+      <p className="mb-4 text-sm text-slate-500">{pretty}</p>
+
+      {projects.length > 0 ? (
+        <form onSubmit={quickAdd} className="mb-6 flex gap-2">
+          <select
+            aria-label="Quick-add project"
+            className="input"
+            value={effectiveProjectId ?? ''}
+            onChange={(e) => setProjectId(Number(e.target.value))}
+          >
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.key}
+              </option>
+            ))}
+          </select>
+          <input
+            aria-label="Quick add"
+            className="input flex-1"
+            placeholder="Add something to do today… (Enter)"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <button className="btn-primary" disabled={!title.trim()}>
+            Add
+          </button>
+        </form>
+      ) : (
+        <p className="mb-6 rounded border border-dashed border-slate-300 p-4 text-sm text-slate-500">
+          Create your first project with the <b>+</b> next to Projects in the sidebar.
+        </p>
+      )}
+
+      {isLoading && <p className="text-sm text-slate-500">Loading…</p>}
+      {data && (
+        <div className="flex flex-col gap-6">
+          <Section
+            title="Overdue"
+            tone="text-red-600"
+            issues={data.overdue}
+            actions={actions}
+            meta={(i) => <span className="text-xs text-red-600">due {i.dueDate}</span>}
+            extra={tomorrow}
+          />
+          <Section
+            title="Planned for today"
+            issues={data.today}
+            actions={actions}
+            extra={tomorrow}
+            empty="Nothing planned. Add something above, or plan issues from the backlog."
+          />
+          <Section
+            title="In progress (active sprint)"
+            issues={data.inProgress}
+            actions={actions}
+            extra={tomorrow}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Section({
+  title,
+  issues,
+  actions,
+  meta,
+  extra,
+  tone,
+  empty,
+}: {
+  title: string;
+  issues: Issue[];
+  actions: (i: Issue) => React.ReactNode;
+  meta?: (i: Issue) => React.ReactNode;
+  extra: (i: Issue) => React.ReactNode;
+  tone?: string;
+  empty?: string;
+}) {
+  if (issues.length === 0 && !empty) return null;
+  return (
+    <section aria-label={title}>
+      <h2 className={`mb-1 text-sm font-semibold uppercase ${tone ?? 'text-slate-500'}`}>
+        {title} <span className="font-normal">({issues.length})</span>
+      </h2>
+      <div className="rounded-md border border-slate-200 dark:border-slate-800">
+        {issues.length === 0 && <p className="p-3 text-sm text-slate-400">{empty}</p>}
+        {issues.map((i) => (
+          <IssueRow
+            key={i.id}
+            issue={i}
+            actions={actions(i)}
+            meta={
+              <>
+                {meta?.(i)}
+                {extra(i)}
+              </>
+            }
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
