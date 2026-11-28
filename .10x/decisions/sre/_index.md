@@ -1,9 +1,8 @@
-# sre — Decisions Index
+# SRE — Decisions Index
 
 ## Cross-cutting principles
-
-_None yet._
+- Durability over availability for a single-user local tool.
+- Every known failure mode has a runbook entry in `docs/runbook.md`.
 
 ## Active features
-
-_None yet._
+- [daily-planner](daily-planner.md): SLOs, signals, failure modes, residual risks

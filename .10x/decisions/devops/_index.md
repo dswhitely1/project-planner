@@ -1,9 +1,8 @@
-# devops — Decisions Index
+# DevOps — Decisions Index
 
 ## Cross-cutting principles
-
-_None yet._
+- Local-only deployment; `npm run check` is the CI gate.
+- Every schema change is protected by an automatic pre-migration backup; rollback = code checkout + `npm run restore`.
 
 ## Active features
-
-_None yet._
+- [daily-planner](daily-planner.md): CI, release, safety nets, rollback

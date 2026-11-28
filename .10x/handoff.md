@@ -1,12 +1,15 @@
 # Handoff
 
-**From:** QA + Security (Phase 5)
-**To:** DevOps + SRE (Phase 6)
+**From:** DevOps + SRE (Phase 6)
+**To:** The user (owner and operator) / next feature cycle
 
-Release ready. `npm run check` is green (105 + 6 e2e). QA and Security both PASS with no open findings (see `reviews/`).
+v1 of `daily-planner` is shipped and runnable:
 
-**Deployment target:** the user's Mac, one local Node process (`npm start`, 127.0.0.1:4317), data in `~/.jira-clone/`. CI is in `.github/workflows/ci.yml` (it runs when the repo is pushed to GitHub).
+```sh
+npm install && npm run build && npm start   # http://127.0.0.1:4317
+```
 
-**DevOps:** document install/upgrade/rollback for a local app (git pull, npm ci, build, restart; pre-migration backups exist), and the optional launchd agent.
-
-**SRE:** define what "reliable" means for a local tool (data durability first), what's logged, how to restore a backup, and runbooks for "won't start", "port in use", "migration failed", and "DB corrupted".
+- **Runbook:** `docs/runbook.md` (upgrade, rollback, won't start, migration failed, corrupted DB, stale search).
+- **Data:** `~/.jira-clone/` (0700). `npm run backup` / `npm run restore -- <file>`.
+- **Dashboards / escalation:** none. Local single-user tool; logs at `~/.jira-clone/logs/server.log`.
+- **Open follow-ups:** see `status.md`. Any new feature starts a fresh brainstorm → spec → ADR cycle.

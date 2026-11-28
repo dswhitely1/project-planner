@@ -1,6 +1,6 @@
 # Project Status — jira-clone
 
-**Current phase:** Phase 5 — Verification Complete
+**Current phase:** Phase 6 — Delivery Complete ✅ (v1 shipped)
 **Feature slug:** `daily-planner`
 **Started:** 2026-11-28
 
@@ -14,7 +14,7 @@ A Jira-style project tracker the user can use as their daily project planner.
 - [x] Phase 3: Planning
 - [x] Phase 4: Implementation
 - [x] Phase 5: Verification
-- [ ] Phase 6: Delivery
+- [x] Phase 6: Delivery
 
 ## Tasks (daily-planner)
 - [x] T1 Workspace scaffold
@@ -37,10 +37,20 @@ A Jira-style project tracker the user can use as their daily project planner.
 - [x] T18 e2e, check script, CI
 
 ## Verification snapshot (2026-11-28)
-- `npm run check`: PASS (105 unit/integration, 6 e2e)
+- `npm run check`: PASS (108 unit/integration, 6 e2e) at delivery
 - QA: PASS after fixing 7 findings (`reviews/2026-11-28-qa-report.md`)
 - Security: PASS after fixing 8 findings, none open (`reviews/2026-11-28-security-review.md`)
 - Release readiness: READY
+
+## Final sign-off (2026-11-28)
+- Strategy, design (ADR-001–004), planning, implementation, verification, and delivery all complete.
+- Ops: `docs/runbook.md`, `npm run backup` / `npm run restore`, startup integrity check.
+
+## Open follow-ups (not blocking)
+- Today: decide whether items planned for past days should roll over (spec currently says no).
+- Push the repo to GitHub to activate CI (never run yet).
+- Route-level code splitting (bundle about 620 KB).
+- Revisit TS 7 once typescript-eslint supports it; drizzle-kit's dev-only esbuild advisory.
 
 ## Blockers
 None.
