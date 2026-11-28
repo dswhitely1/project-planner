@@ -1,0 +1,9 @@
+node_modules
+dist
+.tsbuild
+coverage
+playwright-report
+test-results
+server/drizzle/meta
+package-lock.json
+.10x
