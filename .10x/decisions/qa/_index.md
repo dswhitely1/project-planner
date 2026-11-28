@@ -1,9 +1,8 @@
-# qa — Decisions Index
+# QA — Decisions Index
 
 ## Cross-cutting principles
-
-_None yet._
+- Real SQLite in tests, never mocked. E2E runs against the production build.
+- Every bug gets a regression test. `npm run check` is the release gate.
 
 ## Active features
-
-_None yet._
+- [daily-planner](daily-planner.md): strategy, gates, 7 findings fixed; PASS

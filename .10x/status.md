@@ -1,6 +1,6 @@
 # Project Status — jira-clone
 
-**Current phase:** Phase 4 — Implementation Complete
+**Current phase:** Phase 5 — Verification Complete
 **Feature slug:** `daily-planner`
 **Started:** 2026-11-28
 
@@ -13,7 +13,7 @@ A Jira-style project tracker the user can use as their daily project planner.
 - [x] Phase 2: Design (ADRs)
 - [x] Phase 3: Planning
 - [x] Phase 4: Implementation
-- [ ] Phase 5: Verification
+- [x] Phase 5: Verification
 - [ ] Phase 6: Delivery
 
 ## Tasks (daily-planner)
@@ -36,8 +36,11 @@ A Jira-style project tracker the user can use as their daily project planner.
 - [x] T17 keyboard shortcuts
 - [x] T18 e2e, check script, CI
 
-## Verification snapshot
-- `npm run check`: PASS (92 unit/integration, 6 e2e), 2026-11-28
+## Verification snapshot (2026-11-28)
+- `npm run check`: PASS (105 unit/integration, 6 e2e)
+- QA: PASS after fixing 7 findings (`reviews/2026-11-28-qa-report.md`)
+- Security: PASS after fixing 8 findings, none open (`reviews/2026-11-28-security-review.md`)
+- Release readiness: READY
 
 ## Blockers
 None.

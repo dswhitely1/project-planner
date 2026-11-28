@@ -1,21 +1,12 @@
 # Handoff
 
-**From:** SDE + DBA (Phase 4)
-**To:** QA + Security (Phase 5)
+**From:** QA + Security (Phase 5)
+**To:** DevOps + SRE (Phase 6)
 
-Everything in the spec is built (T1–T18). `npm run check` passes. Deviations and tech debt: `decisions/sde/daily-planner.md`. Schema notes: `decisions/dba/daily-planner.md`.
+Release ready. `npm run check` is green (105 + 6 e2e). QA and Security both PASS with no open findings (see `reviews/`).
 
-**QA, focus on:**
-- Hierarchy and sprint rules under type/parent changes.
-- Status delete-with-reassign.
-- Today date boundaries.
-- Board/backlog DnD ordering with filters active.
-- Saved filter round-trip.
-- Search query escaping.
+**Deployment target:** the user's Mac, one local Node process (`npm start`, 127.0.0.1:4317), data in `~/.jira-clone/`. CI is in `.github/workflows/ci.yml` (it runs when the repo is pushed to GitHub).
 
-**Security, focus on:**
-- No auth by design: review the localhost guards in `server/src/lib/guards.ts` (DNS rebinding, cross-site writes, content-type).
-- Markdown XSS (`web/src/components/Markdown.tsx`).
-- FTS query injection (`toFtsQuery`).
-- Raw SQL in the criteria builder.
-- Data-dir permissions; dependency audit.
+**DevOps:** document install/upgrade/rollback for a local app (git pull, npm ci, build, restart; pre-migration backups exist), and the optional launchd agent.
+
+**SRE:** define what "reliable" means for a local tool (data durability first), what's logged, how to restore a backup, and runbooks for "won't start", "port in use", "migration failed", and "DB corrupted".

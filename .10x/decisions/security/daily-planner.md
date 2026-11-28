@@ -1,0 +1,23 @@
+# Security — daily-planner
+
+**Date:** 2026-11-28
+**Audit:** `.10x/reviews/2026-11-28-security-review.md`
+
+## Threat model (summary)
+No auth by design: single user, loopback-only. Defences, in order:
+1. Bind 127.0.0.1.
+2. Host allowlist (DNS rebinding).
+3. Exact Origin allowlist on writes (CSRF from other sites and other localhost ports).
+4. JSON-only bodies (forces CORS preflight; no CORS headers are ever sent).
+5. CSP + frame-ancestors none (XSS and clickjacking defence in depth).
+6. Sanitized markdown (raw HTML escaped, DOMPurify).
+7. Parameterized SQL and quoted FTS terms.
+8. Private file permissions.
+
+## Decisions
+- Origin allowlist computed at startup in `main.ts` (`localOrigins([port] or [port, 5173])`). Tests without an allowlist fall back to "any loopback origin".
+- CSP permits `style-src 'unsafe-inline'` because React and dnd-kit set inline style attributes. Scripts are `'self'` only.
+- Remote images are blocked by CSP as an anti-beacon measure. If image embedding is ever wanted, add an explicit opt-in allowlist via an ADR.
+
+## Status
+PASS: 2 medium and 6 low/info findings fixed (commit eb90890). No open findings.
