@@ -1,0 +1,179 @@
+import { expect, test } from '@playwright/test';
+import { apiIssue, apiProject, column, dragTo, uniqueKey } from './helpers';
+
+const todayLocal = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+test('1. create a project and an issue through the UI', async ({ page }) => {
+  const key = uniqueKey('NP');
+  await page.goto('/today');
+  await page.getByRole('button', { name: 'New project' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New project' });
+  await dialog.getByLabel('Name').fill(`Project ${key}`);
+  await dialog.locator('input.font-mono').fill(key);
+  await dialog.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByRole('heading', { name: `Project ${key} board` })).toBeVisible();
+
+  await page.keyboard.press('c');
+  const create = page.getByRole('dialog', { name: 'Create issue' });
+  await create.getByLabel('Title').fill('Write the first issue');
+  await create.getByLabel('Priority').selectOption('high');
+  await create.getByRole('button', { name: 'Create', exact: true }).click();
+
+  const panel = page.getByRole('complementary', { name: 'Issue details' });
+  await expect(panel.getByText(`${key}-1`)).toBeVisible();
+  await expect(panel.getByLabel('Title')).toHaveValue('Write the first issue');
+  await expect(
+    page.locator('[data-container]').first().getByText('Write the first issue'),
+  ).toBeVisible();
+});
+
+test('2. drag a card across board columns (persists after reload)', async ({ page, request }) => {
+  const key = uniqueKey('DR');
+  const p = await apiProject(request, key);
+  const statuses = (await (await request.get(`/api/projects/${p.id}/statuses`)).json()) as {
+    id: number;
+  }[];
+  await apiIssue(request, { projectId: p.id, title: 'Drag me' });
+  await page.goto(`/p/${key}`);
+  const card = page.locator('[data-issue-id]', { hasText: 'Drag me' });
+  const doneCol = column(page, `all:${statuses[2]!.id}`);
+  await dragTo(page, card, doneCol);
+  await expect(doneCol.getByText('Drag me')).toBeVisible();
+  await page.reload();
+  await expect(column(page, `all:${statuses[2]!.id}`).getByText('Drag me')).toBeVisible();
+});
+
+test('2b. a rejected move rolls back with an error toast', async ({ page, request }) => {
+  const key = uniqueKey('RB');
+  const p = await apiProject(request, key);
+  const statuses = (await (await request.get(`/api/projects/${p.id}/statuses`)).json()) as {
+    id: number;
+  }[];
+  await apiIssue(request, { projectId: p.id, title: 'Stay put' });
+  await page.route('**/api/issues/*/move', (route) =>
+    route.fulfill({
+      status: 409,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: { code: 'nope', message: 'Move rejected' } }),
+    }),
+  );
+  await page.goto(`/p/${key}`);
+  await dragTo(
+    page,
+    page.locator('[data-issue-id]', { hasText: 'Stay put' }),
+    column(page, `all:${statuses[2]!.id}`),
+  );
+  await expect(page.getByText('Move rejected')).toBeVisible();
+  await expect(column(page, `all:${statuses[0]!.id}`).getByText('Stay put')).toBeVisible();
+  await expect(column(page, `all:${statuses[2]!.id}`).getByText('Stay put')).toHaveCount(0);
+});
+
+test('3. plan, start, and complete a sprint, moving unfinished work', async ({ page, request }) => {
+  const key = uniqueKey('SP');
+  const p = await apiProject(request, key);
+  await apiIssue(request, { projectId: p.id, title: `${key} unfinished`, estimate: 3 });
+  // Close any sprint left active by other runs.
+  for (const s of (await (await request.get('/api/sprints')).json()) as {
+    id: number;
+    state: string;
+  }[]) {
+    if (s.state === 'active')
+      await request.post(`/api/sprints/${s.id}/close`, { data: { moveTo: null } });
+  }
+  await page.goto('/backlog');
+  await page.getByLabel('Project filter').selectOption({ label: key });
+
+  for (const name of [`${key} one`, `${key} two`]) {
+    await page.getByRole('button', { name: '+ Create sprint' }).click();
+    const d = page.getByRole('dialog', { name: 'Create sprint' });
+    await d.getByLabel('Name').fill(name);
+    await d.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+  }
+  const sprints = (await (await request.get('/api/sprints')).json()) as {
+    id: number;
+    name: string;
+  }[];
+  const one = sprints.find((s) => s.name === `${key} one`)!;
+  const two = sprints.find((s) => s.name === `${key} two`)!;
+
+  await dragTo(
+    page,
+    page.locator('[data-issue-id]', { hasText: `${key} unfinished` }),
+    column(page, `sprint:${one.id}`),
+  );
+  await expect(column(page, `sprint:${one.id}`).getByText(`${key} unfinished`)).toBeVisible();
+  await expect(column(page, `sprint:${one.id}`).getByText('3 pts')).toBeVisible();
+
+  await column(page, `sprint:${one.id}`).getByRole('button', { name: 'Start sprint' }).click();
+  await expect(column(page, `sprint:${one.id}`).getByText('ACTIVE')).toBeVisible();
+
+  await page.goto('/sprint');
+  await expect(page.getByRole('heading', { name: `${key} one` })).toBeVisible();
+  await expect(page.getByText(`${key} unfinished`)).toBeVisible();
+
+  await page.goto('/backlog');
+  await page.getByRole('button', { name: 'Complete sprint' }).click();
+  const d = page.getByRole('dialog', { name: `Complete ${key} one` });
+  await d.getByLabel('Move unfinished to').selectOption({ label: `${key} two` });
+  await d.getByRole('button', { name: 'Complete sprint' }).click();
+  await expect(page.getByText(/moved 1 unfinished/)).toBeVisible();
+  await page.getByLabel('Project filter').selectOption({ label: key });
+  await expect(column(page, `sprint:${two.id}`).getByText(`${key} unfinished`)).toBeVisible();
+});
+
+test('4. quick-add on Today, then mark it done', async ({ page, request }) => {
+  const key = uniqueKey('TD');
+  await apiProject(request, key);
+  await page.goto('/today');
+  await page.getByLabel('Quick-add project').selectOption({ label: key });
+  await page.getByLabel('Quick add').fill(`${key} water the plants`);
+  await page.keyboard.press('Enter');
+  const planned = page.getByRole('region', { name: 'Planned for today' });
+  await expect(planned.getByText(`${key} water the plants`)).toBeVisible();
+
+  // Keyboard: select it and mark done with "."
+  await page.getByLabel('Quick add').blur();
+  const row = planned.locator('[data-issue-id]', { hasText: `${key} water the plants` });
+  for (let i = 0; i < 50 && !(await row.evaluate((el) => el.className.includes('ring-1'))); i++) {
+    await page.keyboard.press('j');
+  }
+  await page.keyboard.press('.');
+  await expect(planned.getByText(`${key} water the plants`)).toHaveCount(0);
+  const issues = (await (await request.get(`/api/search?q=${key}`)).json()) as {
+    completedAt: string | null;
+    plannedDate: string;
+  }[];
+  expect(issues[0]!.completedAt).not.toBeNull();
+  expect(issues[0]!.plannedDate).toBe(todayLocal());
+});
+
+test('5. search and save a filter', async ({ page, request }) => {
+  const key = uniqueKey('SR');
+  const p = await apiProject(request, key);
+  await apiIssue(request, { projectId: p.id, title: 'Fix the squeaky hinge', type: 'bug' });
+  await apiIssue(request, { projectId: p.id, title: 'Squeaky wheel story', type: 'story' });
+  await page.goto('/today');
+  await page.keyboard.press('/');
+  await expect(page).toHaveURL(/\/search/);
+  await page.getByLabel('Search text').fill('squeak');
+  await page.getByRole('button', { name: key, exact: true }).click();
+  await expect(page.getByText('2 results')).toBeVisible();
+  await page.getByRole('button', { name: 'bug', exact: true }).click();
+  await expect(page.getByText('1 result')).toBeVisible();
+  await expect(page.getByText('Fix the squeaky hinge')).toBeVisible();
+
+  page.once('dialog', (d) => void d.accept(`${key} squeaky bugs`));
+  await page.getByRole('button', { name: 'Save as filter' }).click();
+  const navLink = page.getByRole('link', { name: `${key} squeaky bugs` });
+  await expect(navLink).toBeVisible();
+
+  await page.goto('/today');
+  await navLink.click();
+  await expect(page.getByRole('heading', { name: `${key} squeaky bugs` })).toBeVisible();
+  await expect(page.getByLabel('Search text')).toHaveValue('squeak');
+  await expect(page.getByText('1 result')).toBeVisible();
+});
