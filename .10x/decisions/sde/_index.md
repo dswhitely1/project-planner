@@ -1,9 +1,8 @@
-# sde — Decisions Index
+# SDE — Decisions Index
 
 ## Cross-cutting principles
-
-_None yet._
+- Services own rules + transactions and call Drizzle directly (repo layer folded in; see daily-planner deviations).
+- Every mutation writes activity in the same transaction (ADR-004).
 
 ## Active features
-
-_None yet._
+- [daily-planner](daily-planner.md): what was built, deviations, tech debt
