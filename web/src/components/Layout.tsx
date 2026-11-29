@@ -4,6 +4,7 @@ import { IssuePanel } from '../features/issue/IssuePanel';
 import { useIssuePanel } from '../features/issue/panel-state';
 import { NewProjectDialog } from '../features/projects/NewProjectDialog';
 import { isEditableTarget, useHotkeys } from '../lib/hotkeys';
+import { useLiveUpdates } from '../lib/live';
 import { lastProjectId } from '../lib/prefs';
 import { useFilters, useMarkDone, useProjects } from '../lib/queries';
 import { moveSelection, selectedIssue } from '../lib/selection';
@@ -20,6 +21,7 @@ const navCls =
   'block rounded px-2 py-1 text-sm hover:bg-slate-200 dark:hover:bg-slate-800 [&.active]:bg-indigo-100 [&.active]:font-semibold [&.active]:text-indigo-800 dark:[&.active]:bg-indigo-950 dark:[&.active]:text-indigo-200';
 
 export function Layout() {
+  useLiveUpdates();
   const navigate = useNavigate();
   const params = useParams({ strict: false }) as { key?: string };
   const projects = useProjects().data ?? [];

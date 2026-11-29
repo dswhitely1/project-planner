@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { LabelChip, PriorityIcon, TypeIcon } from '../../components/badges';
 import { IssueRow } from '../../components/IssueRow';
 import { ActorBadge } from '../../components/ActorBadge';
+import { DraftInput } from '../../components/DraftInput';
 import { useConfirm } from '../../components/dialogs';
 import { Markdown } from '../../components/Markdown';
 import { api } from '../../lib/api';
@@ -99,23 +100,15 @@ function IssueDetail({ issue, onDeleted }: { issue: Issue; onDeleted: () => void
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <input
-        key={issue.title}
+      <DraftInput
         data-panel-title
         aria-label="Title"
         className="w-full rounded border border-transparent bg-transparent px-1 text-lg font-semibold hover:border-slate-300 focus:border-indigo-500 focus:outline-none dark:hover:border-slate-700"
-        defaultValue={issue.title}
-        onBlur={(e) => {
-          const v = e.target.value.trim();
-          if (v && v !== issue.title) save({ title: v });
-          else e.target.value = issue.title;
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') {
-            e.currentTarget.value = issue.title;
-            e.currentTarget.blur();
-          }
+        value={issue.title}
+        onCommit={(draft) => {
+          const v = draft.trim();
+          if (!v) return false;
+          if (v !== issue.title) save({ title: v });
         }}
       />
       <div className="text-xs text-slate-500">{project?.name}</div>
@@ -275,14 +268,14 @@ function IssueDetail({ issue, onDeleted }: { issue: Issue; onDeleted: () => void
           </Field>
         )}
         <Field label="Estimate">
-          <input
+          <DraftInput
             type="number"
             min={0}
             step="0.5"
             className="input w-24"
-            defaultValue={issue.estimate ?? ''}
-            onBlur={(e) => {
-              const v = e.target.value === '' ? null : Number(e.target.value);
+            value={issue.estimate == null ? '' : String(issue.estimate)}
+            onCommit={(draft) => {
+              const v = draft === '' ? null : Number(draft);
               if (v !== issue.estimate) save({ estimate: v });
             }}
           />

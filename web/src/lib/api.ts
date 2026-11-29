@@ -23,6 +23,7 @@ import type {
   UpdateSprintInput,
   UpdateStatusInput,
 } from '@planner/shared';
+import { CLIENT_ID } from './client-id';
 
 export class ApiError extends Error {
   constructor(
@@ -39,7 +40,10 @@ export class ApiError extends Error {
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
-    headers: body === undefined ? {} : { 'content-type': 'application/json' },
+    headers: {
+      'x-planner-client': CLIENT_ID,
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (res.status === 204) return undefined as T;

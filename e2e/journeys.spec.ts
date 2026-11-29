@@ -398,3 +398,35 @@ test('8. deleting a sprint, a label and a saved filter asks in-app first (PLAN-4
     .click();
   await expect(page.getByRole('link', { name: `${key} doomed filter` })).toHaveCount(0);
 });
+
+test('9. the board updates live when Claude changes an issue (PLAN-10)', async ({
+  page,
+  request,
+}) => {
+  const key = uniqueKey('LV');
+  const p = await apiProject(request, key);
+  const statuses = (await (await request.get(`/api/projects/${p.id}/statuses`)).json()) as {
+    id: number;
+  }[];
+  const issue = await apiIssue(request, { projectId: p.id, title: `${key} live card` });
+  // Listen before navigating: the stream connects while the page loads.
+  const live = page.waitForResponse((r) => r.url().endsWith('/api/events'));
+  await page.goto(`/p/${key}`);
+  const todoCol = column(page, `all:${statuses[0]!.id}`);
+  const doneCol = column(page, `all:${statuses[2]!.id}`);
+  await expect(todoCol.getByText(`${key} live card`)).toBeVisible();
+  expect((await live).headers()['content-type']).toContain('text/event-stream');
+
+  const claude = { 'x-planner-actor': 'claude' };
+  await request.post(`/api/issues/${issue.id}/move`, {
+    data: { statusId: statuses[2]!.id },
+    headers: claude,
+  });
+  await expect(doneCol.getByText(`${key} live card`)).toBeVisible({ timeout: 2000 });
+
+  await request.post('/api/issues', {
+    data: { projectId: p.id, title: `${key} new from Claude` },
+    headers: claude,
+  });
+  await expect(todoCol.getByText(`${key} new from Claude`)).toBeVisible({ timeout: 2000 });
+});

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { CATEGORY_LABEL, LabelChip } from '../../components/badges';
+import { DraftInput } from '../../components/DraftInput';
 import { useConfirm } from '../../components/dialogs';
 import { ApiError, api } from '../../lib/api';
 import { invalidateIssues, keys, useLabels, useStatuses } from '../../lib/queries';
@@ -176,15 +177,15 @@ function StatusEditor({ projectId, cols }: { projectId: number; cols: Status[] }
             >
               ↓
             </button>
-            <input
+            <DraftInput
               aria-label={`Status name ${s.name}`}
               className="input w-48"
-              defaultValue={s.name}
-              onBlur={(e) =>
-                e.target.value.trim() &&
-                e.target.value !== s.name &&
-                update.mutate({ id: s.id, name: e.target.value.trim() })
-              }
+              value={s.name}
+              onCommit={(draft) => {
+                const v = draft.trim();
+                if (!v) return false;
+                if (v !== s.name) update.mutate({ id: s.id, name: v });
+              }}
             />
             <select
               aria-label={`Category of ${s.name}`}
