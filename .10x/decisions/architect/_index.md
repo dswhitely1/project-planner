@@ -7,3 +7,4 @@
 ## Active features
 - [daily-planner](daily-planner.md): components, data flow, failure modes; ADR-001…004
 - [today-carry-over](today-carry-over.md): Today carried-over group; ADR-005
+- today-upcoming: Upcoming next 7 days on Today; ADR-007 (lowest precedence, earliest in-window date)
