@@ -101,5 +101,8 @@ Design: `specs/2026-11-28-realtime-updates-design.md`
 - [x] PLAN-12 e2e (board test 9, backlog test 10), README/runbook, status; `npm run check` PASS
 - Known limits: about 6 or more planner tabs exhaust browser connections (documented); a project/sprint/filter switch within 3 s of a remote change may flash incoming cards once.
 
+## Moving to homelab (2026-11-29): this repo is frozen from here
+The planner is moving into the homelab monorepo (`apps/planner/`, docs in `docs/planner/`). Design: `specs/2026-11-29-move-to-homelab-design.md`; plan: `plans/2026-11-29-move-to-homelab.md`. No planner commits land here after this one.
+
 ## Blockers
 None.
