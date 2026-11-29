@@ -231,3 +231,42 @@ test('6. delete an issue and a comment from the issue panel', async ({ page, req
   await expect(page.locator('[data-issue-id]', { hasText: `${key} doomed` })).toHaveCount(0);
   expect((await request.get(`/api/issues/${issue.key}`)).status()).toBe(404);
 });
+
+test('4c. upcoming work for the next 7 days, grouped by day (ADR-007)', async ({
+  page,
+  request,
+}) => {
+  const key = uniqueKey('UP');
+  const p = await apiProject(request, key);
+  const day = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  await apiIssue(request, { projectId: p.id, title: `${key} due tomorrow`, dueDate: day(1) });
+  await apiIssue(request, {
+    projectId: p.id,
+    title: `${key} planned in 3 due in 5`,
+    plannedDate: day(3),
+    dueDate: day(5),
+  });
+  await apiIssue(request, { projectId: p.id, title: `${key} too far`, dueDate: day(8) });
+
+  await page.goto('/today');
+  const upcoming = page.getByRole('region', { name: 'Upcoming' });
+  const tomorrow = upcoming.getByRole('group', { name: 'Tomorrow' });
+  await expect(tomorrow.getByText(`${key} due tomorrow`)).toBeVisible();
+  const row = upcoming.locator('[data-issue-id]', { hasText: `${key} planned in 3 due in 5` });
+  await expect(row.getByText(/^due /)).toBeVisible(); // due date shown, on a later day
+  await expect(upcoming.getByText(`${key} too far`)).toHaveCount(0);
+
+  // Pull it forward into today.
+  await row.hover();
+  await row.getByRole('button', { name: 'Do today' }).click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Planned for today' })
+      .getByText(`${key} planned in 3 due in 5`),
+  ).toBeVisible();
+  await expect(upcoming.getByText(`${key} planned in 3 due in 5`)).toHaveCount(0);
+});

@@ -85,6 +85,49 @@ describe('today view', () => {
     expect(r.inProgress).toEqual([]);
   });
 
+  it('lists upcoming work for the next 7 days, grouped by earliest date (ADR-007)', async () => {
+    // D = 2027-01-01; window is 2027-01-02 .. 2027-01-08.
+    mk('due-tomorrow', { dueDate: '2027-01-02' });
+    mk('planned-tue-due-fri', { plannedDate: '2027-01-03', dueDate: '2027-01-06' });
+    mk('due-then-planned', { dueDate: '2027-01-04', plannedDate: '2027-01-07' });
+    mk('planned-day7', { plannedDate: '2027-01-08' });
+    mk('day8-too-far', { dueDate: '2027-01-09' });
+    mk('done-upcoming', { dueDate: '2027-01-02', statusId: sts[2]!.id });
+    const r = await today();
+    expect(r.upcoming.map((d) => [d.date, titles(d.issues)])).toEqual([
+      ['2027-01-02', ['due-tomorrow']],
+      ['2027-01-03', ['planned-tue-due-fri']],
+      ['2027-01-04', ['due-then-planned']],
+      ['2027-01-08', ['planned-day7']],
+    ]);
+  });
+
+  it('keeps each issue in exactly one group (upcoming is lowest precedence)', async () => {
+    const active = t.db.insert(sprints).values({ name: 'a', state: 'active' }).returning().get();
+    mk('doing-due-soon', { statusId: sts[1]!.id, sprintId: active.id, dueDate: '2027-01-03' });
+    mk('planned-today-due-soon', { plannedDate: D, dueDate: '2027-01-03' });
+    mk('slipped-due-soon', { plannedDate: '2026-12-30', dueDate: '2027-01-03' });
+    const r = await today();
+    expect(titles(r.inProgress)).toEqual(['doing-due-soon']);
+    expect(titles(r.today)).toEqual(['planned-today-due-soon']);
+    expect(titles(r.carriedOver)).toEqual(['slipped-due-soon']);
+    expect(r.upcoming).toEqual([]);
+  });
+
+  it('within a day, items due that day come first, then priority', async () => {
+    mk('planned-highest', { plannedDate: '2027-01-03', priority: 'highest' });
+    mk('due-low', { dueDate: '2027-01-03', priority: 'low' });
+    mk('planned-medium', { plannedDate: '2027-01-03' });
+    const r = await today();
+    expect(titles(r.upcoming[0]!.issues)).toEqual(['due-low', 'planned-highest', 'planned-medium']);
+  });
+
+  it('the window crosses month and year boundaries', async () => {
+    mk('next-year', { dueDate: '2027-01-02' });
+    const r = await today('2026-12-28');
+    expect(r.upcoming.map((d) => d.date)).toEqual(['2027-01-02']);
+  });
+
   it('excludes archived projects', async () => {
     mk('planned', { plannedDate: D });
     await t.call('POST', `/projects/${p.id}/archive`);

@@ -36,7 +36,16 @@ export function TodayPage() {
     projectId ?? projects.find((p) => p.id === lastProjectId.get())?.id ?? projects[0]?.id ?? null;
 
   const all = useMemo(
-    () => (data ? [...data.overdue, ...data.carriedOver, ...data.today, ...data.inProgress] : []),
+    () =>
+      data
+        ? [
+            ...data.overdue,
+            ...data.carriedOver,
+            ...data.today,
+            ...data.inProgress,
+            ...data.upcoming.flatMap((d) => d.issues),
+          ]
+        : [],
     [data],
   );
   useSelectableIssues(all);
@@ -194,6 +203,12 @@ export function TodayPage() {
             actions={actions}
             extra={tomorrow}
           />
+          <UpcomingSection
+            days={data.upcoming}
+            date={date}
+            actions={actions}
+            onDoToday={(i) => update.mutate({ id: i.id, patch: { plannedDate: date } })}
+          />
         </div>
       )}
     </div>
@@ -240,6 +255,78 @@ function Section({
               </>
             }
           />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** "Tomorrow", or e.g. "Wed, Dec 2". */
+function dayLabel(day: string, today: string): string {
+  if (day === addDays(today, 1)) return 'Tomorrow';
+  return new Date(`${day}T12:00:00`).toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+/** Next 7 days, grouped by day (ADR-007). */
+function UpcomingSection({
+  days,
+  date,
+  actions,
+  onDoToday,
+}: {
+  days: { date: string; issues: Issue[] }[];
+  date: string;
+  actions: (i: Issue) => React.ReactNode;
+  onDoToday: (i: Issue) => void;
+}) {
+  const total = days.reduce((n, d) => n + d.issues.length, 0);
+  const windowEnd = addDays(date, 7);
+  return (
+    <section aria-label="Upcoming">
+      <h2 className="mb-1 text-sm font-semibold text-slate-500 uppercase">
+        Upcoming (next 7 days) <span className="font-normal">({total})</span>
+      </h2>
+      <div className="rounded-md border border-slate-200 dark:border-slate-800">
+        {total === 0 && (
+          <p className="p-3 text-sm text-slate-400">Nothing due or planned in the next 7 days.</p>
+        )}
+        {days.map((d) => (
+          <div key={d.date} role="group" aria-label={dayLabel(d.date, date)}>
+            <h3 className="border-b border-slate-100 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+              {dayLabel(d.date, date)}
+            </h3>
+            {d.issues.map((i) => {
+              const dueInWindow = i.dueDate !== null && i.dueDate > date && i.dueDate <= windowEnd;
+              return (
+                <IssueRow
+                  key={i.id}
+                  issue={i}
+                  actions={actions(i)}
+                  meta={
+                    <>
+                      {dueInWindow ? (
+                        <span className="text-xs font-medium text-red-600">
+                          {i.dueDate === d.date ? 'due' : `due ${dayLabel(i.dueDate!, date)}`}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-500">planned</span>
+                      )}
+                      <button
+                        className="invisible text-xs text-indigo-600 group-hover:visible hover:underline"
+                        onClick={() => onDoToday(i)}
+                      >
+                        Do today
+                      </button>
+                    </>
+                  }
+                />
+              );
+            })}
+          </div>
         ))}
       </div>
     </section>
