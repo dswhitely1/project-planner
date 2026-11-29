@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { IssueRow } from '../../components/IssueRow';
+import { useConfirm } from '../../components/dialogs';
 import { api } from '../../lib/api';
 import { keys, useFilters, useIssues, useLabels, useProjects, useSprints } from '../../lib/queries';
 import { useSelectableIssues } from '../../lib/selection';
@@ -48,6 +49,7 @@ function SearchView({
 }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const projects = useProjects(true).data ?? [];
   const labels = useLabels().data ?? [];
   const sprints = useSprints().data ?? [];
@@ -150,7 +152,13 @@ function SearchView({
             </button>
             <button
               className="text-xs text-red-600 hover:underline"
-              onClick={() => confirm(`Delete filter “${saved.name}”?`) && remove.mutate()}
+              onClick={() =>
+                void confirm({
+                  title: `Delete filter “${saved.name}”?`,
+                  confirmLabel: 'Delete',
+                  danger: true,
+                }).then((ok) => ok && remove.mutate())
+              }
             >
               Delete
             </button>

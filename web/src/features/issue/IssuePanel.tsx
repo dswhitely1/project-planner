@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { LabelChip, PriorityIcon, TypeIcon } from '../../components/badges';
 import { IssueRow } from '../../components/IssueRow';
 import { ActorBadge } from '../../components/ActorBadge';
+import { useConfirm } from '../../components/dialogs';
 import { Markdown } from '../../components/Markdown';
 import { api } from '../../lib/api';
 import {
@@ -60,6 +61,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function IssueDetail({ issue, onDeleted }: { issue: Issue; onDeleted: () => void }) {
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const update = useUpdateIssue();
   const statuses = useStatuses();
   const allSprints = useSprints().data ?? [];
@@ -328,11 +330,15 @@ function IssueDetail({ issue, onDeleted }: { issue: Issue; onDeleted: () => void
         <button
           className="btn-danger"
           onClick={() => {
-            const extra =
-              issue.type === 'epic'
-                ? ' Child issues will be detached.'
-                : ' Its subtasks and comments will be deleted too.';
-            if (confirm(`Delete ${issue.key}?${extra}`)) remove.mutate();
+            void confirm({
+              title: `Delete ${issue.key}?`,
+              message:
+                issue.type === 'epic'
+                  ? 'Child issues will be detached.'
+                  : 'Its subtasks and comments will be deleted too.',
+              confirmLabel: 'Delete',
+              danger: true,
+            }).then((ok) => ok && remove.mutate());
           }}
         >
           Delete issue
@@ -444,6 +450,7 @@ function Children({ issue }: { issue: Issue }) {
 
 function Comments({ issueId }: { issueId: number }) {
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const { data: comments = [] } = useQuery({
     queryKey: keys.comments(issueId),
     queryFn: () => api.issues.comments(issueId),
@@ -492,7 +499,13 @@ function Comments({ issueId }: { issueId: number }) {
                 </button>
                 <button
                   className="hover:underline"
-                  onClick={() => confirm('Delete comment?') && del.mutate(c.id)}
+                  onClick={() =>
+                    void confirm({
+                      title: 'Delete comment?',
+                      confirmLabel: 'Delete',
+                      danger: true,
+                    }).then((ok) => ok && del.mutate(c.id))
+                  }
                 >
                   Delete
                 </button>

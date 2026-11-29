@@ -221,12 +221,28 @@ test('6. delete an issue and a comment from the issue panel', async ({ page, req
   const panel = page.getByRole('complementary', { name: 'Issue details' });
   await expect(panel.getByText('a comment', { exact: true })).toBeVisible();
 
-  page.once('dialog', (d) => void d.accept());
+  // In-app confirm (PLAN-4): a pending native dialog would fail this test instead.
+  page.on('dialog', (d) => {
+    throw new Error(`unexpected native ${d.type()} dialog: ${d.message()}`);
+  });
+
   await panel.getByRole('button', { name: 'Delete', exact: true }).click();
+  let confirm = page.getByRole('dialog', { name: 'Delete comment?' });
+  await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await confirm.getByRole('button', { name: 'Delete' }).click();
+  await expect(confirm).toHaveCount(0);
   await expect(panel.getByText('a comment', { exact: true })).toHaveCount(0);
 
-  page.once('dialog', (d) => void d.accept());
+  // Cancel (via Esc) keeps the issue.
   await panel.getByRole('button', { name: 'Delete issue' }).click();
+  confirm = page.getByRole('dialog', { name: `Delete ${issue.key}?` });
+  await expect(confirm).toContainText('Its subtasks and comments will be deleted too.');
+  await page.keyboard.press('Escape');
+  await expect(confirm).toHaveCount(0);
+  await expect(panel).toBeVisible();
+
+  await panel.getByRole('button', { name: 'Delete issue' }).click();
+  await confirm.getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByRole('complementary', { name: 'Issue details' })).toHaveCount(0);
   await expect(page.locator('[data-issue-id]', { hasText: `${key} doomed` })).toHaveCount(0);
   expect((await request.get(`/api/issues/${issue.key}`)).status()).toBe(404);
@@ -304,4 +320,62 @@ test('7. history shows who made each change (ADR-009)', async ({ page, request }
   await panel.getByLabel('New comment').fill('Thanks!');
   await panel.getByRole('button', { name: 'Comment', exact: true }).click();
   await expect(panel.locator('div.rounded.border', { hasText: 'Thanks!' })).toContainText('You');
+});
+
+test('8. deleting a sprint, a label and a saved filter asks in-app first (PLAN-4)', async ({
+  page,
+  request,
+}) => {
+  page.on('dialog', (d) => {
+    throw new Error(`unexpected native ${d.type()} dialog: ${d.message()}`);
+  });
+  const key = uniqueKey('CF');
+  await apiProject(request, key);
+  const post = async <T>(url: string, data: unknown) => {
+    const res = await request.post(url, { data });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    return (await res.json()) as T;
+  };
+  const sprint = await post<{ id: number }>('/api/sprints', { name: `${key} doomed sprint` });
+  const label = await post<{ id: number }>('/api/labels', { name: `${key.toLowerCase()}-doomed` });
+  const filter = await post<{ id: number }>('/api/filters', {
+    name: `${key} doomed filter`,
+    criteria: {},
+  });
+
+  // Sprint: cancel keeps it, confirm deletes it.
+  await page.goto('/backlog');
+  const col = column(page, `sprint:${sprint.id}`);
+  await col.getByRole('button', { name: 'Delete' }).click();
+  const sprintDialog = page.getByRole('dialog', { name: `Delete ${key} doomed sprint?` });
+  await expect(sprintDialog).toContainText('Its issues return to the backlog.');
+  await sprintDialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(col).toBeVisible();
+  await col.getByRole('button', { name: 'Delete' }).click();
+  await sprintDialog.getByRole('button', { name: 'Delete' }).click();
+  await expect(col).toHaveCount(0);
+
+  // Label (project settings).
+  const labelName = `${key.toLowerCase()}-doomed`;
+  await page.goto(`/p/${key}/settings`);
+  await page.getByRole('button', { name: `Delete label ${labelName}` }).click();
+  const labelDialog = page.getByRole('dialog', { name: `Delete label “${labelName}”?` });
+  await expect(labelDialog).toContainText('It will be removed from all issues.');
+  await labelDialog.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('button', { name: `Delete label ${labelName}` })).toHaveCount(0);
+  expect(
+    ((await (await request.get('/api/labels')).json()) as { id: number }[]).some(
+      (l) => l.id === label.id,
+    ),
+  ).toBe(false);
+
+  // Saved filter.
+  await page.goto(`/search?filter=${filter.id}`);
+  await expect(page.getByRole('heading', { name: `${key} doomed filter` })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: `Delete filter “${key} doomed filter”?` })
+    .getByRole('button', { name: 'Delete' })
+    .click();
+  await expect(page.getByRole('link', { name: `${key} doomed filter` })).toHaveCount(0);
 });

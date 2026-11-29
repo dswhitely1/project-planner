@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { CATEGORY_LABEL, LabelChip } from '../../components/badges';
+import { useConfirm } from '../../components/dialogs';
 import { ApiError, api } from '../../lib/api';
 import { invalidateIssues, keys, useLabels, useStatuses } from '../../lib/queries';
 import { toast, toastError } from '../../lib/toast';
@@ -273,6 +274,7 @@ function StatusEditor({ projectId, cols }: { projectId: number; cols: Status[] }
 
 function LabelsEditor() {
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const labels = useLabels().data ?? [];
   const [name, setName] = useState('');
   const [color, setColor] = useState('#64748b');
@@ -318,8 +320,12 @@ function LabelsEditor() {
               aria-label={`Delete label ${l.name}`}
               className="text-xs text-slate-400 hover:text-red-600"
               onClick={() =>
-                confirm(`Delete label “${l.name}”? It will be removed from all issues.`) &&
-                remove.mutate(l.id)
+                void confirm({
+                  title: `Delete label “${l.name}”?`,
+                  message: 'It will be removed from all issues.',
+                  confirmLabel: 'Delete',
+                  danger: true,
+                }).then((ok) => ok && remove.mutate(l.id))
               }
             >
               ✕

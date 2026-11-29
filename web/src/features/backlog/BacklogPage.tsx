@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { IssueRow } from '../../components/IssueRow';
 import { Modal } from '../../components/Modal';
+import { useConfirm } from '../../components/dialogs';
 import { SortableLists, type ListContainer } from '../../components/SortableLists';
 import { api } from '../../lib/api';
 import {
@@ -32,6 +33,7 @@ const pts = (xs: Issue[]) => xs.reduce((s, i) => s + (i.estimate ?? 0), 0);
 
 export function BacklogPage() {
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const sprints = (useSprints().data ?? []).filter((s) => s.state !== 'closed');
   const projects = useProjects().data ?? [];
   const statuses = useStatuses();
@@ -118,8 +120,12 @@ export function BacklogPage() {
               <button
                 className="btn-danger"
                 onClick={() =>
-                  confirm(`Delete ${sprint.name}? Its issues return to the backlog.`) &&
-                  remove.mutate(sprint.id)
+                  void confirm({
+                    title: `Delete ${sprint.name}?`,
+                    message: 'Its issues return to the backlog.',
+                    confirmLabel: 'Delete',
+                    danger: true,
+                  }).then((ok) => ok && remove.mutate(sprint.id))
                 }
               >
                 Delete

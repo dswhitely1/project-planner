@@ -14,7 +14,8 @@ const SEQUENCE_TIMEOUT_MS = 1000;
 /**
  * Global hotkeys. Keys are single characters ("c", "/", "?", ".") or names
  * ("Enter", "Escape"), or two-key sequences separated by a space ("g t").
- * Ignored while typing in an editable element, except "Escape".
+ * Ignored while typing in an editable element, except "Escape", and ignored
+ * entirely for keys from inside a <dialog>.
  * Modifier combos (ctrl/meta/alt) are never intercepted.
  */
 export function useHotkeys(map: HotkeyMap) {
@@ -29,6 +30,9 @@ export function useHotkeys(map: HotkeyMap) {
 
     function onKey(e: KeyboardEvent) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      // A dialog owns the keyboard while open; leaving Escape un-prevented lets the
+      // browser turn it into the dialog's cancel event.
+      if (e.target instanceof Element && e.target.closest('dialog')) return;
       const key = e.key;
       if (isEditableTarget(e.target) && key !== 'Escape') return;
       const handlers = mapRef.current;

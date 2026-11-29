@@ -36,6 +36,27 @@ describe('useHotkeys', () => {
     expect(esc).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores keys from inside a dialog and leaves Escape to it (PLAN-4)', async () => {
+    const c = vi.fn();
+    const esc = vi.fn();
+    const { getByRole } = render(
+      <>
+        <Harness map={{ c, Escape: esc }} />
+        <dialog open aria-label="Confirm">
+          <button>Cancel</button>
+        </dialog>
+      </>,
+    );
+    getByRole('button', { name: 'Cancel' }).focus();
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    getByRole('button', { name: 'Cancel' }).dispatchEvent(escape);
+    await userEvent.keyboard('c');
+    expect(esc).not.toHaveBeenCalled();
+    expect(c).not.toHaveBeenCalled();
+    // Not default-prevented, so the browser still turns Esc into the dialog's cancel event.
+    expect(escape.defaultPrevented).toBe(false);
+  });
+
   it('ignores modifier combos', async () => {
     const c = vi.fn();
     render(<Harness map={{ c }} />);
