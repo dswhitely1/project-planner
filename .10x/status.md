@@ -83,5 +83,15 @@ A Jira-style project tracker the user can use as their daily project planner.
 - [x] MCP drops prefix, shows author
 - [x] UI badge; upgrade verified; `npm run check` PASS (129 + 12 e2e); pushed
 
+## Done: confirm-dialogs (PLAN-2), 2026-11-28
+Design: `specs/2026-11-28-confirm-dialogs-design.md`
+- [x] PLAN-3 DialogProvider + useConfirm/usePrompt (`a5f1f10`)
+- [x] PLAN-4 5 delete confirms in-app; hotkeys no longer swallow Esc inside dialogs (`368b036`)
+- [x] PLAN-5 saved-filter name/rename prompts in-app (`bf48c17`)
+- [x] PLAN-6 e2e drives in-app dialogs (tests 5, 6, 8); oxlint bans native confirm/alert/prompt; `npm run check` PASS (142 + 13 e2e)
+
+## Open bugs
+- PLAN-7: refreshing after a rebuild shows a blank page. The server caches `index.html` at startup, `npm run check` rebuilds `web/dist`, and missing `/assets/*` fall back to HTML. Workaround: restart `npm start` after a build.
+
 ## Blockers
 None.

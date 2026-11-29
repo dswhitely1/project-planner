@@ -13,7 +13,19 @@
     "react/set-state-in-effect": "error",
     "react/preserve-manual-memoization": "error",
     "typescript/no-floating-promises": "error",
-    "typescript/no-misused-promises": "error"
+    "typescript/no-misused-promises": "error",
+    "no-restricted-globals": [
+      "error",
+      { "name": "confirm", "message": "Use useConfirm() from web/src/components/dialogs." },
+      { "name": "alert", "message": "Use useConfirm() from web/src/components/dialogs." },
+      { "name": "prompt", "message": "Use usePrompt() from web/src/components/dialogs." }
+    ],
+    "no-restricted-properties": [
+      "error",
+      { "object": "window", "property": "confirm", "message": "Use useConfirm()." },
+      { "object": "window", "property": "alert", "message": "Use useConfirm()." },
+      { "object": "window", "property": "prompt", "message": "Use usePrompt()." }
+    ]
   },
   "ignorePatterns": [
     "**/dist/**",
