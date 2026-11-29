@@ -37,3 +37,38 @@ test('non-JSON bodies are still rejected', async ({ request }) => {
   });
   expect(res.status()).toBe(415);
 });
+
+test('GET /api/events streams change hints from the real server (ADR-011)', async ({
+  request,
+  baseURL,
+}) => {
+  const ctrl = new AbortController();
+  const res = await fetch(`${baseURL}/api/events`, { signal: ctrl.signal });
+  try {
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/event-stream');
+    expect(res.headers.get('access-control-allow-origin')).toBeNull();
+    const reader = res.body!.getReader();
+    const dec = new TextDecoder();
+    let text = '';
+    const readUntil = async (s: string) => {
+      while (!text.includes(s)) {
+        const { value, done } = await reader.read();
+        if (done) throw new Error(`stream ended before "${s}"; got: ${text}`);
+        text += dec.decode(value, { stream: true });
+      }
+    };
+    await readUntil('event: ready');
+
+    const p = await apiProject(request, uniqueKey('EV'));
+    await request.post('/api/issues', {
+      data: { projectId: p.id, title: 'streamed' },
+      headers: { 'x-planner-actor': 'claude' },
+    });
+    await readUntil('"scope":"issues"');
+    expect(text).toContain('data: {"scope":"projects","actor":"user","client":null}');
+    expect(text).toContain('data: {"scope":"issues","actor":"claude","client":null}');
+  } finally {
+    ctrl.abort();
+  }
+});

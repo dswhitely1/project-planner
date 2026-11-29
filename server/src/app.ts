@@ -6,6 +6,7 @@ import path from 'node:path';
 import type { Db } from './db/client';
 import { AppError } from './lib/errors';
 import { actorContext } from './lib/actor';
+import { createEventBus, eventRoutes, publishChanges, type EventBus } from './lib/events';
 import { localOnly, securityHeaders } from './lib/guards';
 import { silentLogger, type Logger } from './lib/logger';
 import { apiRoutes } from './routes';
@@ -17,11 +18,19 @@ export interface AppOptions {
   staticDir?: string;
   /** Exact origins allowed to make writes; see `localOrigins()`. */
   allowedOrigins?: Set<string>;
+  /** Realtime change bus (ADR-011); a fresh one per app by default. */
+  events?: EventBus;
 }
 
 export const MAX_BODY_BYTES = 1_000_000;
 
-export function createApp({ db, logger = silentLogger, staticDir, allowedOrigins }: AppOptions) {
+export function createApp({
+  db,
+  logger = silentLogger,
+  staticDir,
+  allowedOrigins,
+  events = createEventBus(),
+}: AppOptions) {
   const app = new Hono();
 
   app.use('*', securityHeaders);
@@ -47,6 +56,8 @@ export function createApp({ db, logger = silentLogger, staticDir, allowedOrigins
   });
 
   app.use('/api/*', actorContext);
+  app.use('/api/*', publishChanges(events));
+  eventRoutes(app, events);
   app.route('/api', apiRoutes(db));
   app.all('/api/*', (c) =>
     c.json({ error: { code: 'not_found', message: 'Route not found' } }, 404),
