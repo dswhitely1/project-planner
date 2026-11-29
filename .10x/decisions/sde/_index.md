@@ -9,3 +9,4 @@
 - [today-carry-over](today-carry-over.md): carried-over group on Today (ADR-005)
 - [today-upcoming](today-upcoming.md): Upcoming next 7 days on Today (ADR-007)
 - [mcp-server](mcp-server.md): MCP server for Claude (ADR-008)
+- [activity-actor](activity-actor.md): who made each change (ADR-009)

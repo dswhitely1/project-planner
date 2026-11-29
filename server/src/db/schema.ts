@@ -138,6 +138,8 @@ export const activity = sqliteTable(
     field: text('field'),
     fromValue: text('from_value'),
     toValue: text('to_value'),
+    /** Who made the change (ADR-009): "user", "claude", … */
+    actor: text('actor').notNull().default('user'),
     createdAt: text('created_at').notNull().default(now),
   },
   (t) => [index('activity_issue_idx').on(t.issueId, t.createdAt)],

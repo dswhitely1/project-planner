@@ -270,3 +270,26 @@ test('4c. upcoming work for the next 7 days, grouped by day (ADR-007)', async ({
   ).toBeVisible();
   await expect(upcoming.getByText(`${key} planned in 3 due in 5`)).toHaveCount(0);
 });
+
+test('7. history shows who made each change (ADR-009)', async ({ page, request }) => {
+  const key = uniqueKey('AC');
+  const p = await apiProject(request, key);
+  const issue = await apiIssue(request, { projectId: p.id, title: `${key} attributed` });
+  // A change made through the API as Claude (as the MCP server does).
+  const res = await request.patch(`/api/issues/${issue.id}`, {
+    headers: { 'x-planner-actor': 'claude' },
+    data: { priority: 'high' },
+  });
+  expect(res.status()).toBe(200);
+
+  await page.goto(`/p/${key}?issue=${issue.key}`);
+  const panel = page.getByRole('complementary', { name: 'Issue details' });
+  // Change one field in the UI as the user.
+  await panel.getByLabel('Due').fill('2030-01-15');
+  const history = panel.getByRole('listitem');
+  await expect(history.filter({ hasText: 'Changed priority: medium → high' })).toContainText(
+    'Claude',
+  );
+  await expect(history.filter({ hasText: 'Changed due date' })).toContainText('You');
+  await expect(history.filter({ hasText: 'Created the issue' })).toContainText('You');
+});

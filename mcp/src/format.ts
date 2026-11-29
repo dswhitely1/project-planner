@@ -102,7 +102,9 @@ export function issueDetail(
   out.push('', `## Recent activity (${recent.length} of ${activity.length})`);
   out.push(
     recent
-      .map((a) => `- ${a.createdAt.slice(0, 16).replace('T', ' ')}Z ${activityText(a)}`)
+      .map(
+        (a) => `- ${a.createdAt.slice(0, 16).replace('T', ' ')}Z [${a.actor}] ${activityText(a)}`,
+      )
       .join('\n'),
   );
   return out.join('\n');

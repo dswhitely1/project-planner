@@ -18,14 +18,21 @@ export class PlannerError extends Error {}
 
 /** Thin, typed client over the planner's HTTP API (ADR-008: never touches the DB). */
 export class PlannerClient {
-  constructor(private readonly baseUrl: string) {}
+  /** `actor` is sent as X-Planner-Actor so history attributes changes (ADR-009). */
+  constructor(
+    private readonly baseUrl: string,
+    private readonly actor = 'claude',
+  ) {}
 
   private async req<T>(method: string, path: string, body?: unknown): Promise<T> {
     let res: Response;
     try {
       res = await fetch(`${this.baseUrl}/api${path}`, {
         method,
-        headers: body === undefined ? {} : { 'content-type': 'application/json' },
+        headers: {
+          'x-planner-actor': this.actor,
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(10_000),
       });

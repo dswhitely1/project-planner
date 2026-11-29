@@ -114,7 +114,8 @@ describe('planner MCP server', () => {
     expect(detail).toContain('2 pts');
     expect(detail).not.toContain('planned ');
     expect(detail).toContain('**[Claude]** Fixed in abc123; tests pass.');
-    expect(detail).toMatch(/moved|changed status: In Progress → Done/);
+    expect(detail).toMatch(/\[claude\] (moved|changed) status: In Progress → Done/);
+    expect(detail).toMatch(/\[claude\] created/);
 
     // Every change went through the API, so it's in the activity log.
     const issue = await api<{ id: number }>('GET', '/issues/HOME-1');
@@ -129,6 +130,13 @@ describe('planner MCP server', () => {
         'field_changed:estimate',
       ]),
     );
+
+    // ADR-009: everything done through MCP is attributed to Claude; browser edits to the user.
+    const actors = async () =>
+      (await api<{ actor: string }[]>('GET', `/issues/${issue.id}/activity`)).map((a) => a.actor);
+    expect(new Set(await actors())).toEqual(new Set(['claude']));
+    await api('PATCH', `/issues/${issue.id}`, { priority: 'low' }); // no header, like the browser
+    expect((await actors()).at(-1)).toBe('user');
   });
 
   it('searches with filters and resolves sprints/parents by name', async () => {

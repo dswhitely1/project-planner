@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Db } from './db/client';
 import { AppError } from './lib/errors';
+import { actorContext } from './lib/actor';
 import { localOnly, securityHeaders } from './lib/guards';
 import { silentLogger, type Logger } from './lib/logger';
 import { apiRoutes } from './routes';
@@ -45,6 +46,7 @@ export function createApp({ db, logger = silentLogger, staticDir, allowedOrigins
     return c.json({ error: { code: 'internal_error', message: 'Unexpected server error' } }, 500);
   });
 
+  app.use('/api/*', actorContext);
   app.route('/api', apiRoutes(db));
   app.all('/api/*', (c) =>
     c.json({ error: { code: 'not_found', message: 'Route not found' } }, 404),

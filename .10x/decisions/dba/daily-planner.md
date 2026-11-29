@@ -26,3 +26,6 @@
 - **Dates:** `YYYY-MM-DD` text compares lexicographically = chronologically.
 - **Migrations:** run at startup. If the DB file already existed and migrations are pending, an online backup is taken first (keeps 5). Tested in `db/client.test.ts`.
 - **Future migrations:** generate with `npm run db:generate -w server`. SQLite ALTER limits mean Drizzle may rebuild tables, so always review the generated SQL. FTS triggers are hand-written in `0001`.
+
+## Migration 0002 (2026-11-28, ADR-009)
+`activity.actor TEXT NOT NULL DEFAULT 'user'`: additive, backfills existing rows as `user`. Verified on a pre-existing DB: backup written, rows preserved, migration count 2 → 3.

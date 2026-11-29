@@ -38,3 +38,6 @@ The Phase 5 guard change made every real DELETE return 415. Fixed: body presence
 - Node fetch sends no `Origin`, so the write guard treats it like any local non-browser client (unchanged threat model: same-user local processes are trusted).
 - **No delete tools.** Writes are non-destructive and permission-prompted per tool in Claude Code.
 - `.mcp.json` contains no secrets.
+
+## Addendum (2026-11-28): activity actor (ADR-009)
+`X-Planner-Actor` is self-asserted attribution, not authentication. It is validated (`^[a-z0-9-]{1,32}$`, else 400). Cross-origin pages can't send it without a CORS preflight, which is never approved, so remote sites can't forge attribution. Local same-user processes are trusted (unchanged).

@@ -2,6 +2,7 @@ import { asc, eq } from 'drizzle-orm';
 import type { Activity, ActivityKind } from '@planner/shared';
 import type { DbOrTx } from '../../db/client';
 import { activity } from '../../db/schema';
+import { currentActor } from '../../lib/actor';
 
 export interface Change {
   field: string;
@@ -22,6 +23,7 @@ export function record(
       field: change?.field ?? null,
       fromValue: change?.from ?? null,
       toValue: change?.to ?? null,
+      actor: currentActor(),
     })
     .run();
 }

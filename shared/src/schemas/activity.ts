@@ -19,6 +19,8 @@ export const ActivitySchema = z.object({
   field: z.string().nullable(),
   fromValue: z.string().nullable(),
   toValue: z.string().nullable(),
+  /** Who made the change (ADR-009), e.g. "user" or "claude". */
+  actor: z.string(),
   createdAt: zTimestamp,
 });
 export type Activity = z.infer<typeof ActivitySchema>;

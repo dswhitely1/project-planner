@@ -72,11 +72,11 @@ A Jira-style project tracker the user can use as their daily project planner.
 - [x] M3 tests (in-memory MCP client against the real HTTP server)
 - [x] M4 .mcp.json, CLAUDE.md policy, README; `npm run check` PASS (121 + 11 e2e); pushed
 
-## In progress: activity-actor (ADR-009)
-- [ ] Migration + actor context + header validation (server tests)
-- [ ] MCP client sends actor; get_issue shows it
-- [ ] UI shows You/Claude in history
-- [ ] Verify against real server; push
+## Done: activity-actor (ADR-009), 2026-11-28
+- [x] Migration + actor context + header validation (server tests)
+- [x] MCP client sends actor; get_issue shows it
+- [x] UI shows You/Claude in history
+- [x] Verified (incl. upgrade of an existing DB); `npm run check` PASS (126 + 12 e2e); pushed
 
 ## Blockers
 None.

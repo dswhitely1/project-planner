@@ -69,7 +69,7 @@ The repo includes an MCP server (`mcp/`) so Claude can use the planner like Jira
 
 - The planner must be running (`npm start`). The MCP server talks to it over HTTP, so every change follows the same rules and shows up in the issue's activity.
 - Tools: `today`, `search_issues`, `get_issue`, `list_projects`, `create_issue`, `update_issue`, `move_issue`, `add_comment`. There are no delete tools by design.
-- Claude's comments are marked **[Claude]**. Usage conventions are in `CLAUDE.md`.
+- Changes Claude makes show **Claude** in each issue's history (You for yours), and its comments are marked **[Claude]**. Usage conventions are in `CLAUDE.md`.
 - Different port? Set `PLANNER_URL` in `.mcp.json`.
 
 ## Development

@@ -9,3 +9,4 @@
 - [today-carry-over](today-carry-over.md): Today carried-over group; ADR-005
 - today-upcoming: Upcoming next 7 days on Today; ADR-007 (lowest precedence, earliest in-window date)
 - [mcp-server](mcp-server.md): MCP server over the HTTP API; ADR-008
+- activity-actor: request-scoped actor via AsyncLocalStorage, stamped in the single activity write path; ADR-009
