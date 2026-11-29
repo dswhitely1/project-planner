@@ -72,6 +72,14 @@ The repo includes an MCP server (`mcp/`) so Claude can use the planner like Jira
 - Changes Claude makes show **Claude** in each issue's history (You for yours), and comments show their author (You or Claude). Usage conventions are in `CLAUDE.md`.
 - Different port? Set `PLANNER_URL` in `.mcp.json`.
 
+## Live updates
+
+Open views update by themselves when something changes elsewhere: Claude through the MCP server, another tab, or a script calling the API. No refresh needed. On boards and the backlog, a card moved or added that way glides to its new spot and gets a brief highlight. Your own changes in the tab you're using never animate. With "reduce motion" turned on in your OS, cards highlight without gliding.
+
+- It works over one Server-Sent Events connection per tab (`GET /api/events`), which carries only "what kind of thing changed, and who". Views then refetch through the normal API (ADR-011).
+- **Use one planner tab.** Browsers allow about 6 connections per server, and each planner tab keeps one open. With around 6 or more planner tabs open, requests start to hang. Close extra tabs if that happens.
+- What you're typing in a field (title, estimate, description, a comment) is never overwritten by a live update. If someone else changed the same field meanwhile, your save wins.
+
 ## Development
 
 ```sh

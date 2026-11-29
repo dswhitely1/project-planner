@@ -90,8 +90,16 @@ Design: `specs/2026-11-28-confirm-dialogs-design.md`
 - [x] PLAN-5 saved-filter name/rename prompts in-app (`bf48c17`)
 - [x] PLAN-6 e2e drives in-app dialogs (tests 5, 6, 8); oxlint bans native confirm/alert/prompt; `npm run check` PASS (142 + 13 e2e)
 
-## Open bugs
-- PLAN-7: refreshing after a rebuild shows a blank page. The server caches `index.html` at startup, `npm run check` rebuilds `web/dist`, and missing `/assets/*` fall back to HTML. Workaround: restart `npm start` after a build.
+## Fixed: PLAN-7, blank page after a rebuild, 2026-11-28
+- `index.html` is read per request (last good copy kept) with `no-cache`; missing `/assets/*` → 404; e2e builds into `web/dist-e2e` (`PLANNER_WEB_DIR`) (`de0f286`)
+
+## Done: realtime-updates (ADR-011, PLAN-8), 2026-11-28
+Design: `specs/2026-11-28-realtime-updates-design.md`
+- [x] PLAN-9 server SSE change stream + `X-Planner-Client` (`6c2a264`)
+- [x] PLAN-10 web live subscription; DraftInput editing safety (`7ac90f6`)
+- [x] PLAN-11 FLIP glide + highlight for remote changes only (`2cf63e8`)
+- [x] PLAN-12 e2e (board test 9, backlog test 10), README/runbook, status; `npm run check` PASS
+- Known limits: about 6 or more planner tabs exhaust browser connections (documented); a project/sprint/filter switch within 3 s of a remote change may flash incoming cards once.
 
 ## Blockers
 None.

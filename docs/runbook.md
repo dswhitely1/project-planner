@@ -74,6 +74,14 @@ The full-text index is kept in sync by triggers. To rebuild it, stop the planner
 sqlite3 ~/.jira-clone/planner.db "INSERT INTO issues_fts(issues_fts) VALUES('rebuild');"
 ```
 
+### Changes made elsewhere don't show up live, or the app hangs
+
+Live updates come over one long-lived connection per tab (`GET /api/events`, ADR-011).
+
+- **Hangs with several tabs open:** each planner tab holds one connection, and the browser allows about 6 per server. Close extra planner tabs, keeping one.
+- **No live updates:** check the stream directly. `curl -N http://127.0.0.1:4317/api/events` should print `event: ready` and then an `event: change` line whenever something is edited. If it does, reload the tab. The tab also reconnects by itself within about 2 s after a server restart and then refetches everything.
+- **Blank page after an upgrade or rebuild:** restart once (`npm run build && npm start`). Since PLAN-7 the server reads `index.html` fresh and returns 404 for stale asset URLs, so later rebuilds don't blank the page.
+
 ### The UI shows "Origin not allowed" or "Host not allowed"
 
 The server only accepts its own origin (`http://127.0.0.1:<port>`, `http://localhost:<port>`), plus the Vite dev server on `:5173` outside production. Open the app at one of those URLs, not through a proxy or a custom hostname.

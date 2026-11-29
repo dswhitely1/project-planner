@@ -451,3 +451,31 @@ test('9. the board updates live when Claude changes an issue (PLAN-10)', async (
   await expect(doneCol.getByText(`${key} live card`)).toBeVisible();
   expect(await markedNow(`${key} live card`)).toBe(0);
 });
+
+test('10. the backlog updates live when Claude plans an issue into a sprint (PLAN-12)', async ({
+  page,
+  request,
+}) => {
+  const key = uniqueKey('LB');
+  const p = await apiProject(request, key);
+  const issue = await apiIssue(request, { projectId: p.id, title: `${key} to plan` });
+  const sprint = (await (
+    await request.post('/api/sprints', { data: { name: `${key} sprint` } })
+  ).json()) as { id: number };
+
+  const live = page.waitForResponse((r) => r.url().endsWith('/api/events'));
+  await page.goto('/backlog');
+  await page.getByLabel('Project filter').selectOption({ label: key });
+  await live;
+  await expect(column(page, 'backlog').getByText(`${key} to plan`)).toBeVisible();
+
+  await request.post(`/api/issues/${issue.id}/move`, {
+    data: { sprintId: sprint.id },
+    headers: { 'x-planner-actor': 'claude' },
+  });
+  const sprintCol = column(page, `sprint:${sprint.id}`);
+  await expect(sprintCol.getByText(`${key} to plan`)).toBeVisible({ timeout: 2000 });
+  await expect(sprintCol.locator('[data-live-moved]', { hasText: `${key} to plan` })).toHaveCount(
+    1,
+  );
+});
