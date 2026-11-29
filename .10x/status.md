@@ -78,10 +78,10 @@ A Jira-style project tracker the user can use as their daily project planner.
 - [x] UI shows You/Claude in history
 - [x] Verified (incl. upgrade of an existing DB); `npm run check` PASS (126 + 12 e2e); pushed
 
-## In progress: comment-author (ADR-010)
-- [ ] Migrations (column + backfill) + service + tests
-- [ ] MCP drops prefix, shows author
-- [ ] UI badge; verify upgrade; push
+## Done: comment-author (ADR-010), 2026-11-28
+- [x] Migrations (column + backfill) + service + tests
+- [x] MCP drops prefix, shows author
+- [x] UI badge; upgrade verified; `npm run check` PASS (129 + 12 e2e); pushed
 
 ## Blockers
 None.

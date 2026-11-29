@@ -4,6 +4,7 @@ import type { Db, DbOrTx } from '../../db/client';
 import { comments, issues } from '../../db/schema';
 import { notFound } from '../../lib/errors';
 import { nowIso } from '../../lib/time';
+import { currentActor } from '../../lib/actor';
 import { record } from '../activity/service';
 import { getRow as getIssueRow } from '../issues/service';
 
@@ -31,7 +32,11 @@ const touch = (tx: DbOrTx, issueId: number) =>
 export function create(db: Db, issueId: number, body: string): Comment {
   return db.transaction((tx) => {
     getIssueRow(tx, issueId);
-    const c = tx.insert(comments).values({ issueId, body }).returning().get();
+    const c = tx
+      .insert(comments)
+      .values({ issueId, body, author: currentActor() })
+      .returning()
+      .get();
     record(tx, issueId, 'commented', { to: excerpt(body) });
     touch(tx, issueId);
     return c;

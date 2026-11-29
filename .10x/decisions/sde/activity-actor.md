@@ -20,4 +20,4 @@
 - `npm run check`: PASS (126 unit/integration, 12 e2e).
 
 ## Debt
-- Comments have no author column; they keep the `[Claude]` prefix. The comment activity row is attributed.
+- ~~Comments have no author column~~: done in ADR-010.

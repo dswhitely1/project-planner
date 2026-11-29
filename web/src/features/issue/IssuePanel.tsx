@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { LabelChip, PriorityIcon, TypeIcon } from '../../components/badges';
 import { IssueRow } from '../../components/IssueRow';
+import { ActorBadge } from '../../components/ActorBadge';
 import { Markdown } from '../../components/Markdown';
 import { api } from '../../lib/api';
 import {
@@ -479,7 +480,7 @@ function Comments({ issueId }: { issueId: number }) {
           <div key={c.id} className="rounded border border-slate-200 p-2 dark:border-slate-800">
             <div className="mb-1 flex justify-between text-xs text-slate-500">
               <span>
-                {new Date(c.createdAt).toLocaleString()}
+                <ActorBadge actor={c.author} /> {new Date(c.createdAt).toLocaleString()}
                 {c.updatedAt !== c.createdAt ? ' (edited)' : ''}
               </span>
               <span className="flex gap-2">
@@ -589,27 +590,5 @@ function ActivityList({ issueId }: { issueId: number }) {
         })}
       </ol>
     </section>
-  );
-}
-
-/** Who made a change (ADR-009): "user" → You, "claude" → Claude, else the raw name. */
-export function actorLabel(actor: string): string {
-  if (actor === 'user') return 'You';
-  if (actor === 'claude') return 'Claude';
-  return actor;
-}
-
-function ActorBadge({ actor }: { actor: string }) {
-  const isClaude = actor === 'claude';
-  return (
-    <span
-      className={`shrink-0 rounded px-1 text-[10px] font-semibold uppercase ${
-        isClaude
-          ? 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300'
-          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-      }`}
-    >
-      {actorLabel(actor)}
-    </span>
   );
 }

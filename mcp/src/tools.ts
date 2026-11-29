@@ -13,8 +13,6 @@ import { z } from 'zod';
 import { PlannerError, type PlannerClient } from './client';
 import { issueDetail, issueLine, issueList, makeCtx, todayText } from './format';
 
-const COMMENT_PREFIX = '**[Claude]** ';
-
 const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
 
 /** Wraps a handler so planner/API errors come back as tool errors, not crashes. */
@@ -344,13 +342,13 @@ export function registerTools(server: McpServer, client: PlannerClient) {
     {
       title: 'Comment on issue',
       description:
-        'Add a markdown comment to an issue, e.g. what was done, commit hashes, test results. It is marked as written by Claude.',
+        'Add a markdown comment to an issue, e.g. what was done, commit hashes, test results. It is recorded with Claude as the author.',
       inputSchema: { key: issueKey, body: z.string().min(1).max(50_000) },
       annotations: WRITE,
     },
     safe(async ({ key, body }: { key: string; body: string }) => {
       const i = await client.issue(key);
-      await client.addComment(i.id, `${COMMENT_PREFIX}${body}`);
+      await client.addComment(i.id, body);
       return `Commented on ${i.key}.`;
     }),
   );

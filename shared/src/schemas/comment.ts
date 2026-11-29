@@ -5,6 +5,8 @@ export const CommentSchema = z.object({
   id: zId,
   issueId: zId,
   body: z.string(),
+  /** Who wrote it (ADR-010), e.g. "user" or "claude". */
+  author: z.string(),
   createdAt: zTimestamp,
   updatedAt: zTimestamp,
 });

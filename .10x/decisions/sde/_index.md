@@ -10,3 +10,4 @@
 - [today-upcoming](today-upcoming.md): Upcoming next 7 days on Today (ADR-007)
 - [mcp-server](mcp-server.md): MCP server for Claude (ADR-008)
 - [activity-actor](activity-actor.md): who made each change (ADR-009)
+- [comment-author](comment-author.md): author on comments, prefix retired (ADR-010)

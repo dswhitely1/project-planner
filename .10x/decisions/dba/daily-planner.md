@@ -29,3 +29,6 @@
 
 ## Migration 0002 (2026-11-28, ADR-009)
 `activity.actor TEXT NOT NULL DEFAULT 'user'`: additive, backfills existing rows as `user`. Verified on a pre-existing DB: backup written, rows preserved, migration count 2 → 3.
+
+## Migrations 0003–0004 (2026-11-28, ADR-010)
+`comments.author TEXT NOT NULL DEFAULT 'user'`, then a backfill for `**[Claude]** `-prefixed bodies (author=claude, prefix stripped; FTS trigger syncs). Verified on a pre-change DB: backup, rows correct, migrations 3 → 5.

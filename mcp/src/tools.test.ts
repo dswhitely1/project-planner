@@ -113,7 +113,8 @@ describe('planner MCP server', () => {
     expect(detail).toContain('Done · high');
     expect(detail).toContain('2 pts');
     expect(detail).not.toContain('planned ');
-    expect(detail).toContain('**[Claude]** Fixed in abc123; tests pass.');
+    expect(detail).toMatch(/\[claude\]: Fixed in abc123; tests pass\./);
+    expect(detail).not.toContain('**[Claude]**');
     expect(detail).toMatch(/\[claude\] (moved|changed) status: In Progress → Done/);
     expect(detail).toMatch(/\[claude\] created/);
 

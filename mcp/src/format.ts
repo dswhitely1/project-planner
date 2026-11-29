@@ -94,7 +94,7 @@ export function issueDetail(
   out.push(
     comments.length
       ? comments
-          .map((c) => `- ${c.createdAt.slice(0, 16).replace('T', ' ')}Z: ${c.body}`)
+          .map((c) => `- ${c.createdAt.slice(0, 16).replace('T', ' ')}Z [${c.author}]: ${c.body}`)
           .join('\n')
       : '(none)',
   );

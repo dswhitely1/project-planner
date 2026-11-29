@@ -292,4 +292,16 @@ test('7. history shows who made each change (ADR-009)', async ({ page, request }
   );
   await expect(history.filter({ hasText: 'Changed due date' })).toContainText('You');
   await expect(history.filter({ hasText: 'Created the issue' })).toContainText('You');
+
+  // Comments show their author too (ADR-010).
+  await request.post(`/api/issues/${issue.id}/comments`, {
+    headers: { 'x-planner-actor': 'claude' },
+    data: { body: 'Done by Claude' },
+  });
+  await page.reload();
+  const comment = panel.locator('div.rounded.border', { hasText: 'Done by Claude' });
+  await expect(comment).toContainText('Claude');
+  await panel.getByLabel('New comment').fill('Thanks!');
+  await panel.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(panel.locator('div.rounded.border', { hasText: 'Thanks!' })).toContainText('You');
 });

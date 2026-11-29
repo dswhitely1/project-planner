@@ -119,6 +119,8 @@ export const comments = sqliteTable(
       .notNull()
       .references(() => issues.id, { onDelete: 'cascade' }),
     body: text('body').notNull(),
+    /** Who wrote it (ADR-010). Edits keep the original author. */
+    author: text('author').notNull().default('user'),
     createdAt: text('created_at').notNull().default(now),
     updatedAt: text('updated_at').notNull().default(now),
   },
