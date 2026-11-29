@@ -1,5 +1,7 @@
 # Planner
 
+> **This repo has moved.** The planner now lives in the homelab monorepo: [`dswhitely1/homelab`](https://github.com/dswhitely1/homelab) under `apps/planner/` (docs in `docs/planner/`), merged in homelab#28 on 2026-11-29. The full pre-move history is kept here and in the homelab tag `planner-history`. This repo is frozen and no longer updated; run the planner from the homelab with `pnpm planner:start`.
+
 A personal, Jira-style project planner that runs locally: projects with keyed issues, Kanban boards, weekly sprints, epics and subtasks, comments and history, full-text search with saved filters, keyboard shortcuts, and a **Today** view built on a per-issue "planned for" date.
 
 Single user, no accounts. The server only listens on `127.0.0.1`.
