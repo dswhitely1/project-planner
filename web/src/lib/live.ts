@@ -2,19 +2,16 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { CLIENT_ID } from './client-id';
 import { invalidateIssues } from './queries';
+import { openRemoteWindow } from './remote-window';
+
+export { isRemoteWindow, REMOTE_WINDOW_MS } from './remote-window';
 
 /**
  * Realtime updates (ADR-011): listen to the server's change hints and refetch what they
  * touch. Events carry no data; React Query refetches through the normal queries.
  */
 
-/** How long after another client's change adopted server order counts as "remote". */
-export const REMOTE_WINDOW_MS = 3000;
 const COALESCE_MS = 100;
-
-let remoteUntil = 0;
-/** True shortly after a change made somewhere else (Claude, another tab, a script). */
-export const isRemoteWindow = () => Date.now() < remoteUntil;
 
 /** Queries each scope touches besides the issue family (`invalidateIssues`). */
 const EXTRA: Record<string, readonly string[]> = {
@@ -65,7 +62,7 @@ export function connectLive(
       return;
     }
     if (typeof evt?.scope !== 'string' || !Object.hasOwn(EXTRA, evt.scope)) return;
-    if (evt.client !== clientId) remoteUntil = Date.now() + REMOTE_WINDOW_MS;
+    if (evt.client !== clientId) openRemoteWindow();
     pending.add(evt.scope);
     timer ??= setTimeout(flush, COALESCE_MS);
   });

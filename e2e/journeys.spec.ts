@@ -423,10 +423,31 @@ test('9. the board updates live when Claude changes an issue (PLAN-10)', async (
     headers: claude,
   });
   await expect(doneCol.getByText(`${key} live card`)).toBeVisible({ timeout: 2000 });
+  // PLAN-11: a card moved by someone else is marked (glide + highlight).
+  const marked = (title: string) => page.locator('[data-live-moved]', { hasText: title });
+  // The mark fades by itself after 1.5 s, so "not marked" must be a one-shot snapshot taken
+  // as the card lands (the mark is set in the same commit), never a retrying assertion.
+  const markedNow = async (title: string) => marked(title).count();
+  await expect(marked(`${key} live card`)).toHaveCount(1);
 
   await request.post('/api/issues', {
     data: { projectId: p.id, title: `${key} new from Claude` },
     headers: claude,
   });
   await expect(todoCol.getByText(`${key} new from Claude`)).toBeVisible({ timeout: 2000 });
+  await expect(marked(`${key} new from Claude`)).toHaveCount(1);
+
+  // This tab's own changes, right after Claude's (inside the remote window), are not marked.
+  await doneCol.getByText(`${key} live card`).click();
+  const panel = page.getByRole('complementary', { name: 'Issue details' });
+  await panel.getByLabel('Status').selectOption({ label: 'To Do' });
+  await expect(todoCol.getByText(`${key} live card`)).toBeVisible();
+  expect(await markedNow(`${key} live card`)).toBe(0);
+
+  await panel.getByRole('button', { name: 'Close panel' }).click();
+  await expect(panel).toHaveCount(0);
+  const card = page.locator('[data-issue-id]', { hasText: `${key} live card` });
+  await dragTo(page, card, doneCol);
+  await expect(doneCol.getByText(`${key} live card`)).toBeVisible();
+  expect(await markedNow(`${key} live card`)).toBe(0);
 });

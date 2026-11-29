@@ -24,6 +24,7 @@ import type {
   UpdateStatusInput,
 } from '@planner/shared';
 import { CLIENT_ID } from './client-id';
+import { closeRemoteWindow } from './remote-window';
 
 export class ApiError extends Error {
   constructor(
@@ -38,6 +39,8 @@ export class ApiError extends Error {
 }
 
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // This tab's own writes must never animate as remote changes (ADR-011).
+  if (method !== 'GET') closeRemoteWindow();
   const res = await fetch(`/api${path}`, {
     method,
     headers: {

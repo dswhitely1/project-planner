@@ -19,8 +19,12 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Issue } from '@planner/shared';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { diffMove, findContainer, moveItem, type Lists, type MoveResult } from '../lib/dnd';
+import { changedIds, measure, playFlip } from '../lib/flip';
+import { isRemoteWindow } from '../lib/remote-window';
+
+type Flip = { prev: Lists; next: Lists };
 
 export interface ListContainer {
   id: string;
@@ -53,7 +57,12 @@ export function SortableLists({
   // Keyed by content so parent re-renders with equal data don't clobber optimistic order.
   const signature = JSON.stringify(toLists(containers));
   const serverLists = useMemo(() => JSON.parse(signature) as Lists, [signature]);
-  const [local, setLocal] = useState({ basis: serverLists, lists: serverLists });
+  const [local, setLocal] = useState<{ basis: Lists; lists: Lists; flip: Flip | null }>({
+    basis: serverLists,
+    lists: serverLists,
+    flip: null,
+  });
+  const rootRef = useRef<HTMLDivElement>(null);
   const [activeId, setActiveId] = useState<number | null>(null);
   const original = useRef<Lists>(serverLists);
   const byId = useMemo(
@@ -65,8 +74,39 @@ export function SortableLists({
   let lists = local.lists;
   if (local.basis !== serverLists && activeId === null) {
     lists = serverLists;
-    setLocal({ basis: serverLists, lists: serverLists });
+    // Order changed by someone else (ADR-011): cards glide there after commit.
+    const flip = isRemoteWindow() ? { prev: local.lists, next: serverLists } : null;
+    setLocal({ basis: serverLists, lists: serverLists, flip });
   }
+
+  // Where each card was after the last commit, to glide from on the next remote change.
+  const positions = useRef<ReturnType<typeof measure>>(new Map());
+  const played = useRef<Flip | null>(null);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const flip = local.flip;
+    if (flip && played.current !== flip) {
+      played.current = flip;
+      positions.current = playFlip(root, positions.current, changedIds(flip.prev, flip.next));
+    } else if (activeId === null) {
+      positions.current = measure(root);
+    }
+  });
+  // Layout can change without a commit here (e.g. the issue panel opening): re-measure.
+  const activeIdRef = useRef(activeId);
+  useEffect(() => {
+    activeIdRef.current = activeId;
+  });
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      if (activeIdRef.current === null) positions.current = measure(root);
+    });
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, []);
   const setLists = (next: Lists | ((cur: Lists) => Lists)) =>
     setLocal((st) => ({ ...st, lists: typeof next === 'function' ? next(st.lists) : next }));
 
@@ -130,6 +170,7 @@ export function SortableLists({
       }}
     >
       <div
+        ref={rootRef}
         className={
           layout === 'columns' ? 'flex min-h-0 gap-3 overflow-x-auto pb-2' : 'flex flex-col gap-4'
         }
@@ -207,6 +248,7 @@ function SortableItem({ id, children }: { id: number; children: ReactNode }) {
   return (
     <div
       ref={setNodeRef}
+      data-sortable-id={id}
       style={{
         transform: CSS.Transform.toString(transform),
         transition,

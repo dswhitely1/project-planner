@@ -45,3 +45,17 @@ body {
 .prose-md a {
   @apply text-indigo-600 underline dark:text-indigo-400;
 }
+
+/* Card moved or added by someone else (ADR-011): a ring that fades. */
+[data-live-moved] > * {
+  animation: live-moved 1.5s ease-out;
+}
+@keyframes live-moved {
+  0%,
+  40% {
+    box-shadow: 0 0 0 2px rgb(99 102 241 / 0.9);
+  }
+  100% {
+    box-shadow: 0 0 0 2px rgb(99 102 241 / 0);
+  }
+}
