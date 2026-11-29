@@ -37,7 +37,8 @@ try {
 }
 if (opened.backupPath) logger.info(`Pre-migration backup written to ${opened.backupPath}`);
 
-const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist');
+const webDist =
+  config.webDir ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist');
 const app = createApp({
   db: opened.db,
   logger,

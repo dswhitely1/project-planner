@@ -22,6 +22,14 @@ test('bodiless DELETE and POST requests work on the real server', async ({ reque
   expect(res.status()).toBe(200);
 });
 
+test('a missing asset is a 404, not the HTML page (PLAN-7)', async ({ request }) => {
+  const res = await request.get('/assets/index-does-not-exist.js');
+  expect(res.status()).toBe(404);
+  expect(res.headers()['content-type'] ?? '').not.toContain('text/html');
+  const page = await request.get('/today');
+  expect(page.headers()['cache-control']).toBe('no-cache');
+});
+
 test('non-JSON bodies are still rejected', async ({ request }) => {
   const res = await request.post('/api/projects', {
     headers: { 'content-type': 'text/plain' },

@@ -54,9 +54,25 @@ export function createApp({ db, logger = silentLogger, staticDir, allowedOrigins
 
   if (staticDir && fs.existsSync(path.join(staticDir, 'index.html'))) {
     const root = path.relative(process.cwd(), staticDir) || '.';
-    const indexHtml = fs.readFileSync(path.join(staticDir, 'index.html'), 'utf8');
+    const indexPath = path.join(staticDir, 'index.html');
+    // Read per request (PLAN-7): a rebuild replaces the hashed bundles, so a copy cached at
+    // startup would point at deleted files. Keep the last good copy for a rebuild in progress.
+    let lastIndex = fs.readFileSync(indexPath, 'utf8');
+    const currentIndex = () => {
+      try {
+        lastIndex = fs.readFileSync(indexPath, 'utf8');
+      } catch {
+        // index.html briefly missing mid-rebuild: serve the last good copy.
+      }
+      return lastIndex;
+    };
     app.use('*', serveStatic({ root }));
-    app.get('*', (c) => c.html(indexHtml));
+    // A missing bundle must 404, not get the HTML page (which the browser refuses as a script).
+    app.get('/assets/*', (c) => c.text('Not found', 404));
+    app.get('*', (c) => {
+      c.header('Cache-Control', 'no-cache');
+      return c.html(currentIndex());
+    });
   }
 
   return app;

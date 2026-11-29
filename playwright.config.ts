@@ -6,6 +6,8 @@ import path from 'node:path';
 const PORT = 4318;
 // Fresh data dir per run so e2e never touches the real planner.db.
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'planner-e2e-'));
+// Own build output so e2e never rebuilds web/dist under a running planner (PLAN-7).
+const webDir = path.resolve('web/dist-e2e');
 
 export default defineConfig({
   testDir: './e2e',
@@ -20,10 +22,15 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
   },
   webServer: {
-    command: 'npm run build -w web && npm start',
+    command: 'npm run build -w web -- --outDir dist-e2e && npm start',
     url: `http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { PORT: String(PORT), PLANNER_DATA_DIR: dataDir, NODE_ENV: 'production' },
+    env: {
+      PORT: String(PORT),
+      PLANNER_DATA_DIR: dataDir,
+      PLANNER_WEB_DIR: webDir,
+      NODE_ENV: 'production',
+    },
   },
 });
