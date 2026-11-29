@@ -33,3 +33,8 @@ The Phase 5 guard change made every real DELETE return 415. Fixed: body presence
 - **Rejected:** drizzle-kit 1.0 RC (needs pre-release drizzle-orm and a new migration format) and the `audit fix --force` downgrade to drizzle-kit 0.18.
 - **Remove the override** once a stable drizzle-kit drops `@esbuild-kit`.
 
+## Addendum (2026-11-28): MCP server (ADR-008)
+- **No new network surface.** The MCP server is a stdio child process of Claude Code running as the user; it only makes outbound HTTP to the loopback API, so it's subject to the same server-side rules.
+- Node fetch sends no `Origin`, so the write guard treats it like any local non-browser client (unchanged threat model: same-user local processes are trusted).
+- **No delete tools.** Writes are non-destructive and permission-prompted per tool in Claude Code.
+- `.mcp.json` contains no secrets.

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "planner": {
+      "command": "npx",
+      "args": ["--no-install", "tsx", "mcp/src/index.ts"],
+      "env": { "PLANNER_URL": "http://127.0.0.1:4317" }
+    }
+  }
+}

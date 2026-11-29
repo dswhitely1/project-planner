@@ -63,6 +63,15 @@ Save the following as `~/Library/LaunchAgents/local.planner.plist`, adjusting th
 </plist>
 ```
 
+## Using it from Claude Code (MCP)
+
+The repo includes an MCP server (`mcp/`) so Claude can use the planner like Jira: see today's plan, search and read issues, create issues, move status, and comment. It's registered in `.mcp.json`; Claude Code asks you to approve it the first time you open the project.
+
+- The planner must be running (`npm start`). The MCP server talks to it over HTTP, so every change follows the same rules and shows up in the issue's activity.
+- Tools: `today`, `search_issues`, `get_issue`, `list_projects`, `create_issue`, `update_issue`, `move_issue`, `add_comment`. There are no delete tools by design.
+- Claude's comments are marked **[Claude]**. Usage conventions are in `CLAUDE.md`.
+- Different port? Set `PLANNER_URL` in `.mcp.json`.
+
 ## Development
 
 ```sh

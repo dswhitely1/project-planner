@@ -5,7 +5,8 @@
   "workspaces": [
     "shared",
     "server",
-    "web"
+    "web",
+    "mcp"
   ],
   "engines": {
     "node": ">=24"
@@ -16,13 +17,14 @@
     "start": "npm run start -w server",
     "backup": "npm run backup -w server",
     "restore": "npm run restore -w server --",
-    "typecheck": "tsc -p shared && tsc -p server && tsc -p web && tsc -p e2e",
+    "typecheck": "tsc -p shared && tsc -p server && tsc -p web && tsc -p mcp && tsc -p e2e",
     "lint": "oxlint --type-aware --deny-warnings",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run test:e2e"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run test:e2e",
+    "mcp": "npm run -s start -w mcp"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

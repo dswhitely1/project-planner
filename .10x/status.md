@@ -66,11 +66,11 @@ A Jira-style project tracker the user can use as their daily project planner.
 - [x] Web: Upcoming section grouped by day
 - [x] Verify: `npm run check` PASS (114 unit/integration, 11 e2e); pushed, CI green
 
-## In progress: mcp-server (ADR-008)
-- [ ] M1 package scaffold + HTTP client with key/name resolution
-- [ ] M2 tools + formatting
-- [ ] M3 tests (in-memory MCP client against the real HTTP server)
-- [ ] M4 .mcp.json, CLAUDE.md policy, README; verify; push
+## Done: mcp-server (ADR-008), 2026-11-28
+- [x] M1 package scaffold + HTTP client with key/name resolution
+- [x] M2 tools + formatting
+- [x] M3 tests (in-memory MCP client against the real HTTP server)
+- [x] M4 .mcp.json, CLAUDE.md policy, README; `npm run check` PASS (121 + 11 e2e); pushed
 
 ## Blockers
 None.

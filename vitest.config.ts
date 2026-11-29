@@ -19,6 +19,14 @@ export default defineConfig({
           environment: 'node',
         },
       },
+      {
+        test: {
+          name: 'mcp',
+          root: './mcp',
+          include: ['src/**/*.test.ts'],
+          environment: 'node',
+        },
+      },
       './web/vite.config.ts',
     ],
   },
