@@ -179,3 +179,6 @@ REST + JSON under `/api`. Request bodies and query strings are validated against
 ## Amendment A1 (2026-11-28): Today carry-over (ADR-005)
 Today adds a **Carried over** group: non-done issues with `planned_date < D` that aren't overdue. Precedence: Overdue > Carried over > Planned today > In progress. Sorted by planned date ascending, then priority, then rank. Per-row actions: Do today / Tomorrow. Section action: Move all to today.
 
+## Amendment A2 (2026-11-28): Upcoming next 7 days (ADR-007)
+Today adds an **Upcoming** group: non-done issues with due or planned date in (D, D+7], each placed on its earliest such date, grouped by day (only days with items). Precedence: Overdue > Carried over > Planned today > In progress > Upcoming. Within a day: due that day first, then priority, then rank. Row action: Do today.
+

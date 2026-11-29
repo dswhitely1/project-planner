@@ -61,5 +61,10 @@ A Jira-style project tracker the user can use as their daily project planner.
 ## Incident (2026-11-28): all DELETEs returned 415, fixed
 - See `reviews/2026-11-28-incident-delete-415.md`. `npm run check` PASS (110 + 10 e2e).
 
+## In progress: today-upcoming (ADR-007)
+- [ ] Server: upcoming groups + tests
+- [ ] Web: Upcoming section grouped by day
+- [ ] Verify: check + e2e, push
+
 ## Blockers
 None.
