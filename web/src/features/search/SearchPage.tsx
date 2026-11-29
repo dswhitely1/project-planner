@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { IssueRow } from '../../components/IssueRow';
-import { useConfirm } from '../../components/dialogs';
+import { useConfirm, usePrompt } from '../../components/dialogs';
 import { api } from '../../lib/api';
 import { keys, useFilters, useIssues, useLabels, useProjects, useSprints } from '../../lib/queries';
 import { useSelectableIssues } from '../../lib/selection';
@@ -50,6 +50,7 @@ function SearchView({
   const qc = useQueryClient();
   const navigate = useNavigate();
   const confirm = useConfirm();
+  const prompt = usePrompt();
   const projects = useProjects(true).data ?? [];
   const labels = useLabels().data ?? [];
   const sprints = useSprints().data ?? [];
@@ -129,10 +130,13 @@ function SearchView({
           <>
             <button
               className="text-xs text-indigo-600 hover:underline"
-              onClick={() => {
-                const n = prompt('Rename filter', saved.name);
-                if (n?.trim()) rename.mutate(n.trim());
-              }}
+              onClick={() =>
+                void prompt({
+                  title: 'Rename filter',
+                  label: 'Name',
+                  initialValue: saved.name,
+                }).then((n) => n && rename.mutate(n))
+              }
             >
               Rename
             </button>
@@ -172,10 +176,11 @@ function SearchView({
         )}
         <button
           className="btn-primary"
-          onClick={() => {
-            const name = prompt('Name this filter');
-            if (name?.trim()) create.mutate(name.trim());
-          }}
+          onClick={() =>
+            void prompt({ title: 'Name this filter', label: 'Name' }).then(
+              (name) => name && create.mutate(name),
+            )
+          }
         >
           Save as filter
         </button>

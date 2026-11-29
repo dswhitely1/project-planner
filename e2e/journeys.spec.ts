@@ -168,8 +168,27 @@ test('5. search and save a filter', async ({ page, request }) => {
   await expect(page.getByText('1 result')).toBeVisible();
   await expect(page.getByText('Fix the squeaky hinge')).toBeVisible();
 
-  page.once('dialog', (d) => void d.accept(`${key} squeaky bugs`));
+  // In-app prompt (PLAN-5): a native dialog would fail this test instead.
+  page.on('dialog', (d) => {
+    throw new Error(`unexpected native ${d.type()} dialog: ${d.message()}`);
+  });
   await page.getByRole('button', { name: 'Save as filter' }).click();
+  const nameDialog = page.getByRole('dialog', { name: 'Name this filter' });
+  await expect(nameDialog.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await nameDialog.getByLabel('Name').fill(`${key} squeaky`);
+  await page.keyboard.press('Enter');
+  await expect(nameDialog).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: `${key} squeaky` })).toBeVisible();
+
+  // Rename: pre-filled with the current name; Esc cancels without renaming.
+  await page.getByRole('button', { name: 'Rename' }).click();
+  const renameDialog = page.getByRole('dialog', { name: 'Rename filter' });
+  await expect(renameDialog.getByLabel('Name')).toHaveValue(`${key} squeaky`);
+  await page.keyboard.press('Escape');
+  await expect(renameDialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Rename' }).click();
+  await renameDialog.getByLabel('Name').fill(`${key} squeaky bugs`);
+  await renameDialog.getByRole('button', { name: 'Save' }).click();
   const navLink = page.getByRole('link', { name: `${key} squeaky bugs` });
   await expect(navLink).toBeVisible();
 
